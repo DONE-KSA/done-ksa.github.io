@@ -8,7 +8,7 @@
      sink:    { "60": [a,b,c,d], …, double },      // per sink by length; columns = SINK_TYPES; double = 2nd basin extra
      table:   { wood: [7], thick: [7], round },    // per table by size (TABLE_SIZES)
      simple:  { porcelain: n, marble: n, … },      // one price per unit (m² / linear m / piece)
-     floor:   { parquet, carpet, lvt, vinyl },     // flooring per m² by type (falls back to simple.carpet)
+     floor:   { parquet, herringbone, carpet, lvt, vinyl },     // flooring per m² by type (falls back to simple.carpet)
      custom:  [{ id, name, unit }]                 // products the admin added (sale doc only)
    }
    Amounts are SAR, excluding VAT. A missing value means "no price" (nothing is shown). */
@@ -73,7 +73,7 @@ const PRICING = (() => {
     return val((t.table[type] || [])[i]);
   }
   // flooring (the "carpet" service): one price per m² for each type; a missing type uses the service's own price
-  const FLOOR_TYPES = [['parquet', 'باركيه', 'Parquet'], ['carpet', 'موكيت', 'Carpet'], ['lvt', 'LVT', 'LVT'], ['vinyl', 'أرضيات فينيل', 'Vinyl flooring']];
+  const FLOOR_TYPES = [['parquet', 'باركيه', 'Parquet'], ['herringbone', 'باركيه هرمي', 'Herringbone parquet'],['carpet', 'موكيت', 'Carpet'], ['lvt', 'LVT', 'LVT'], ['vinyl', 'أرضيات فينيل', 'Vinyl flooring']];
   function floor(t, type, m2) {
     if (!(m2 > 0)) return null;
     const p = val(t && t.floor && t.floor[type]);
