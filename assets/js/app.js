@@ -26,7 +26,7 @@
   };
 
   // Services with a calculator (calculators.js) open it first; the others go straight to the request
-  const CALC_IDS = ['kitchen', 'sink', 'table', 'porcelain', 'marble'];
+  const CALC_IDS = ['kitchen', 'sink', 'table', 'porcelain', 'marble', 'carpet'];
   const hasCalc = (s) => CALC_IDS.includes(s.id);
   const svcLink = (s) => (hasCalc(s) ? `href="#calc-${s.id}" data-open-calc="${s.id}"` : `href="#request" data-preselect="${s.id}"`);
 
@@ -87,7 +87,7 @@
   const val = (n) => form.elements[n];
 
   // measure (+ design): the service is already known, so the request starts at "location & date"
-  const DIRECT = ['measure', 'design', 'aluminium', 'carpet'];
+  const DIRECT = ['measure', 'design', 'aluminium'];
   document.addEventListener('change', (e) => {
     if (e.target.id === 'addDesign') {
       const d = form.querySelector('input[name="services"][value="design"]');

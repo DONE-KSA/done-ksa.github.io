@@ -8,6 +8,7 @@
      sink:    { "60": [a,b,c,d], …, double },      // per sink by length; columns = SINK_TYPES; double = 2nd basin extra
      table:   { wood: [7], thick: [7], round },    // per table by size (TABLE_SIZES)
      simple:  { porcelain: n, marble: n, … },      // one price per unit (m² / linear m / piece)
+     floor:   { parquet, carpet, lvt, vinyl },     // flooring per m² by type (falls back to simple.carpet)
      custom:  [{ id, name, unit }]                 // products the admin added (sale doc only)
    }
    Amounts are SAR, excluding VAT. A missing value means "no price" (nothing is shown). */
@@ -28,7 +29,7 @@ const PRICING = (() => {
   function products(sale) {
     const list = (typeof SERVICES !== 'undefined' ? SERVICES : []).map((s) => ({
       id: s.id, name: s.priceName || s.ownName || s.ar.t, en: s.en.t,   // priceName: the merged card still has one price per material
-      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' ? s.id : 'simple',
+      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' ? s.id : s.id === 'carpet' ? 'floor' : 'simple',
       unit: SIMPLE_UNITS[s.id] || (s.id === 'kitchen' ? 'lm' : 'pc'),
     }));
     ((sale && sale.custom) || []).forEach((c) => list.push({ id: c.id, name: c.name, en: c.name, kind: 'simple', unit: UNITS[c.unit] ? c.unit : 'pc', custom: true }));
@@ -71,10 +72,17 @@ const PRICING = (() => {
     if (i < 0) return null;
     return val((t.table[type] || [])[i]);
   }
+  // flooring (the "carpet" service): one price per m² for each type; a missing type uses the service's own price
+  const FLOOR_TYPES = [['parquet', 'باركيه', 'Parquet'], ['carpet', 'موكيت', 'Carpet'], ['lvt', 'LVT', 'LVT'], ['vinyl', 'أرضيات فينيل', 'Vinyl flooring']];
+  function floor(t, type, m2) {
+    if (!(m2 > 0)) return null;
+    const p = val(t && t.floor && t.floor[type]);
+    return p != null ? p * m2 : simple(t, 'carpet', m2);
+  }
   function simple(t, id, qty) {
     const p = val(t && t.simple && t.simple[id]);
     return p == null || !(qty > 0) ? null : p * qty;
   }
 
-  return { VAT, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val };
+  return { VAT, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, floor };
 })();
