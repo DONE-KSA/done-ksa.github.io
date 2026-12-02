@@ -477,11 +477,12 @@
     };
   }
 
-  /* ================= flooring: parquet / carpet / LVT / vinyl (room areas, price per m² by type) ================= */
-  const floor = (() => {
+  /* ================= area + type: flooring (parquet / carpet / LVT / vinyl …) and grass (field / garden / wall) =================
+     room areas, price per m² by type (PRICING.TYPED) */
+  function areaTypeCalc(o) {
     const WASTE = 0.10;   // extra material for cutting (quantity only; the price uses the real area)
-    const S = { type: 'parquet', rooms: [{ L: 4, W: 3 }] };
-    const TYPES = PRICING.FLOOR_TYPES;
+    const TYPES = PRICING.TYPED[o.id].types;
+    const S = { type: TYPES[0][0], rooms: [{ L: 4, W: 3 }] };
     const typeName = (en) => { const x = TYPES.find((t) => t[0] === S.type); return x ? x[en ? 2 : 1] : ''; };
     const area = () => S.rooms.reduce((a, r) => a + (r.L || 0) * (r.W || 0), 0);
     function svgRooms() {
@@ -489,9 +490,9 @@
       let y = 0;
       S.rooms.forEach((r, i) => {
         if (!(r.L > 0 && r.W > 0)) return;
-        out.push(`<rect x="0" y="${y}" width="${r.L}" height="${r.W}" fill="#efe7dc" stroke="#6d2023" stroke-width="${fs / 7}"/>`);
-        // light texture: planks for parquet / LVT / vinyl, none for carpet
-        if (S.type !== 'carpet') for (let yy = 0.2; yy < r.W - 0.001; yy += 0.2) out.push(`<line x1="0" y1="${y + yy}" x2="${r.L}" y2="${y + yy}" stroke="#c9b79c" stroke-width="${fs / 20}"/>`);
+        out.push(`<rect x="0" y="${y}" width="${r.L}" height="${r.W}" fill="${o.fill || '#efe7dc'}" stroke="#6d2023" stroke-width="${fs / 7}"/>`);
+        // light texture: planks for parquet / LVT / vinyl, none for carpet; grass is green
+        if (o.planks && S.type !== 'carpet') for (let yy = 0.2; yy < r.W - 0.001; yy += 0.2) out.push(`<line x1="0" y1="${y + yy}" x2="${r.L}" y2="${y + yy}" stroke="#c9b79c" stroke-width="${fs / 20}"/>`);
         out.push(`<text x="${r.L / 2}" y="${y + r.W / 2}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#4a3b2e" font-weight="700">${S.rooms.length > 1 ? T('مساحة', 'Area') + ' ' + (i + 1) + ' · ' : ''}${fmt(r.L)} × ${fmt(r.W)} ${T('م', 'm')}</text>`);
         y += r.W + gap;
       });
@@ -500,9 +501,9 @@
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${maxL + pad * 2} ${y - gap + pad * 2}" font-family="Tajawal,Tahoma,Arial,sans-serif" style="width:100%;height:auto;display:block;max-height:360px" role="img" aria-label="${T('رسم المساحة', 'Area drawing')}">${out.join('')}</svg>`;
     }
     return {
-      service: 'carpet',
-      title: () => T('حاسبة تركيب الأرضيات الداخلية', 'Indoor Flooring Calculator'),
-      sub: () => T('اختر نوع الأرضية، واكتب طول وعرض المكان بالمتر، وشوف المساحة والكمية والسعر.', 'Pick the flooring type, enter the length and width of the space in metres, and see the area, quantity and price.'),
+      service: o.id,
+      title: o.title,
+      sub: o.sub,
       form() {
         const rooms = S.rooms.map((r, i) => `
           <div class="kc-cut"><div class="kc-cut__head"><b>${T('المكان', 'Space')}${S.rooms.length > 1 ? ' ' + (i + 1) : ''}</b>
@@ -512,18 +513,18 @@
               ${field(T('العرض (متر)', 'Width (m)'), numInput(`data-f-room="${i}" data-f="W"`, r.W))}
             </div></div>`).join('');
         return `
-          <div class="kc-label">${T('نوع الأرضية', 'Flooring type')}</div>${chips(TYPES, S.type, 'data-f-type')}
+          <div class="kc-label">${T(o.typeAr, o.typeEn)}</div>${chips(TYPES, S.type, 'data-f-type')}
           <div class="kc-label">${T('المكان', 'The space')}</div>${rooms}
           <button type="button" class="kc-add" data-f-addroom>+ ${T('مساحة ثانية', 'Another area')}</button>`;
       },
-      amount: (t) => PRICING.floor(t, S.type, area()),
+      amount: (t) => PRICING.typed(t, o.id, S.type, area()),
       svg: svgRooms,
       issues: () => (area() > 0 ? [] : [T('اكتب طول وعرض المكان بالمتر.', 'Enter the length and width of the space in metres.')]),
-      sum: () => [[T('نوع الأرضية', 'Flooring type'), typeName(EN())], [T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`],
+      sum: () => [[T(o.typeAr, o.typeEn), typeName(EN())], [T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`],
         [T('الكمية مع زيادة القص', 'Quantity incl. cutting'), `${fmt(Math.ceil(area() * (1 + WASTE) * 10) / 10)} ${T('م²', 'm²')}`]],
       note: () => T('الكمية فيها زيادة 10% للقص. السعر النهائي يتأكد بعد رفع المقاسات في الموقع.', 'The quantity includes 10% for cutting. The final price is confirmed after measuring on site.'),
       text() {
-        const lines = [`تركيب أرضيات: ${typeName(false)}`];
+        const lines = [`${o.textAr}: ${typeName(false)}`];
         S.rooms.forEach((r, i) => { if (r.L > 0 && r.W > 0) lines.push(`   ${S.rooms.length > 1 ? 'مساحة ' + (i + 1) : 'المكان'}: ${fmt(r.L)} × ${fmt(r.W)} م = ${fmt(r.L * r.W)} م²`); });
         lines.push(`المساحة الإجمالية: ${fmt(area())} م²`);
         return lines.join('\n');
@@ -542,7 +543,17 @@
       },
       change: () => false,
     };
-  })();
+  }
+  const floor = areaTypeCalc({
+    id: 'carpet', planks: true, typeAr: 'نوع الأرضية', typeEn: 'Flooring type', textAr: 'تركيب أرضيات',
+    title: () => T('حاسبة تركيب الأرضيات الداخلية', 'Indoor Flooring Calculator'),
+    sub: () => T('اختر نوع الأرضية، واكتب طول وعرض المكان بالمتر، وشوف المساحة والكمية والسعر.', 'Pick the flooring type, enter the length and width of the space in metres, and see the area, quantity and price.'),
+  });
+  const grass = areaTypeCalc({
+    id: 'grass', fill: '#cfe3b8', typeAr: 'نوع العشب', typeEn: 'Grass type', textAr: 'تركيب عشب',
+    title: () => T('حاسبة تركيب العشب', 'Grass Installation Calculator'),
+    sub: () => T('اختر نوع العشب، واكتب طول وعرض المكان (أو الجدار) بالمتر، وشوف المساحة والكمية والسعر.', 'Pick the grass type, enter the length and width of the area (or wall) in metres, and see the area, quantity and price.'),
+  });
 
   // the site's "sinks, kitchen countertops & table tops" card: one calculator, the type picked at the top.
   // the request ticks the service of the type picked (sink / kitchen / table)
@@ -569,7 +580,7 @@
 
   // merged cards: kitchen → sinks/countertops/tables, porcelain → porcelain/marble.
   // sink, table and marble alone stay for the admin page (one calculator per price)
-  const CALCS = { kitchen: tops, sink, table, porcelain: slabs, marble, carpet: floor };
+  const CALCS = { kitchen: tops, sink, table, porcelain: slabs, marble, carpet: floor, grass };
   const generics = {};
   const calcFor = (id) => CALCS[id] || generics[id] || (() => {
     const p = PRICING.products(SALE).find((x) => x.id === id);

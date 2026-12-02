@@ -9,6 +9,7 @@
      table:   { wood: [7], thick: [7], round },    // per table by size (TABLE_SIZES)
      simple:  { porcelain: n, marble: n, … },      // one price per unit (m² / linear m / piece)
      floor:   { parquet, herringbone, carpet, lvt, vinyl },     // flooring per m² by type (falls back to simple.carpet)
+     turf:    { field, garden, wall },             // grass per m² by type (falls back to simple.grass)
      custom:  [{ id, name, unit }]                 // products the admin added (sale doc only)
    }
    Amounts are SAR, excluding VAT. A missing value means "no price" (nothing is shown). */
@@ -29,7 +30,7 @@ const PRICING = (() => {
   function products(sale) {
     const list = (typeof SERVICES !== 'undefined' ? SERVICES : []).map((s) => ({
       id: s.id, name: s.priceName || s.ownName || s.ar.t, en: s.en.t,   // priceName: the merged card still has one price per material
-      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' ? s.id : s.id === 'carpet' ? 'floor' : 'simple',
+      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' ? s.id : s.id === 'carpet' || s.id === 'grass' ? 'typed' : 'simple',
       unit: SIMPLE_UNITS[s.id] || (s.id === 'kitchen' ? 'lm' : 'pc'),
     }));
     ((sale && sale.custom) || []).forEach((c) => list.push({ id: c.id, name: c.name, en: c.name, kind: 'simple', unit: UNITS[c.unit] ? c.unit : 'pc', custom: true }));
@@ -74,15 +75,20 @@ const PRICING = (() => {
   }
   // flooring (the "carpet" service): one price per m² for each type; a missing type uses the service's own price
   const FLOOR_TYPES = [['parquet', 'باركيه', 'Parquet'], ['herringbone', 'باركيه هرمي', 'Herringbone parquet'],['carpet', 'موكيت', 'Carpet'], ['lvt', 'LVT', 'LVT'], ['vinyl', 'أرضيات فينيل', 'Vinyl flooring']];
-  function floor(t, type, m2) {
-    if (!(m2 > 0)) return null;
-    const p = val(t && t.floor && t.floor[type]);
-    return p != null ? p * m2 : simple(t, 'carpet', m2);
+  const GRASS_TYPES = [['field', 'عشب ملاعب', 'Sports field turf'], ['garden', 'عشب حدائق', 'Garden grass'], ['wall', 'عشب حدائق جدران', 'Garden wall grass']];
+  // services priced per m² by type: where the prices live (sale/cost doc key) and the types
+  const TYPED = { carpet: { key: 'floor', types: FLOOR_TYPES }, grass: { key: 'turf', types: GRASS_TYPES } };
+  function typed(t, id, type, m2) {
+    const c = TYPED[id];
+    if (!c || !(m2 > 0)) return null;
+    const p = val(t && t[c.key] && t[c.key][type]);
+    return p != null ? p * m2 : simple(t, id, m2);
   }
+  const floor = (t, type, m2) => typed(t, 'carpet', type, m2);
   function simple(t, id, qty) {
     const p = val(t && t.simple && t.simple[id]);
     return p == null || !(qty > 0) ? null : p * qty;
   }
 
-  return { VAT, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, floor };
+  return { VAT, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
 })();

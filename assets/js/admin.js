@@ -594,7 +594,7 @@
       { l: 'فتحة غاز (للفتحة)', path: ['kitchen', 'gas'] }, { l: 'فتحة حوض (للفتحة)', path: ['kitchen', 'sinkCut'] }];
     if (p.kind === 'sink') return [...PRICING.SINK_LENGTHS.map((L) => ({ l: `${L} × 55 × 25 سم`, path: ['sink', String(L), prTab.sink] })), { l: 'الحوض الثاني (إضافة للمغسلة بحوضين)', path: ['sink', 'double'] }];
     if (p.kind === 'table') return [...PRICING.TABLE_SIZES.map((_, i) => ({ l: TABLE_LBL(i), path: ['table', prTab.table, i] })), { l: 'الطاولة الدائرية (120 سم)', path: ['table', 'round'] }];
-    if (p.kind === 'floor') return PRICING.FLOOR_TYPES.map(([k, ar]) => ({ l: `${ar} (للمتر المربع)`, path: ['floor', k] }));
+    if (p.kind === 'typed') { const c = PRICING.TYPED[p.id]; return c.types.map(([k, ar]) => ({ l: `${ar} (للمتر المربع)`, path: [c.key, k] })); }
     return [{ l: `السعر (لكل ${PRICING.UNITS[p.unit]})`, path: ['simple', p.id] }];
   }
   function prMargin(path) {
