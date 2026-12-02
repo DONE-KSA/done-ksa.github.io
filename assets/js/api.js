@@ -137,6 +137,9 @@ const DoneAPI = (() => {
 
     /* ---------- Teams ---------- */
     async listTeams() { return read(K.teams, []); },
+    /* site settings set by the admin (e.g. calculator prices): { key: value } */
+    async getSettings() { return read('done.settings.v1', {}); },
+    async saveSettings(patch) { write('done.settings.v1', { ...read('done.settings.v1', {}), ...patch }); return true; },
     async saveTeam(team) {
       const list = read(K.teams, []);
       if (team.id) { const i = list.findIndex((t) => t.id === team.id); if (i > -1) list[i] = team; }
@@ -377,6 +380,19 @@ const DoneAPI = (() => {
     async deleteTeam(id) {
       await rest(`requests?team_id=eq.${q(id)}`, { method: 'PATCH', body: { team_id: null } });
       await rest(`teams?id=eq.${q(id)}`, { method: 'DELETE' });
+    },
+
+    /* site settings (table "settings": anyone can read, only an admin can write) */
+    async getSettings() {
+      try {
+        const rows = await rest('settings?select=key,value');
+        return Object.fromEntries((rows || []).map((r) => [r.key, r.value]));
+      } catch { return {}; }
+    },
+    async saveSettings(patch) {
+      const body = Object.entries(patch).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
+      await rest('settings', { method: 'POST', body, prefer: 'resolution=merge-duplicates,return=minimal' });
+      return true;
     },
 
     /* admin auth (Supabase Auth: email + password) */

@@ -516,6 +516,21 @@
   });
 
   /* ================= SETTINGS ================= */
+  // calculator prices (public settings, only the admin can save them)
+  async function loadPrices() {
+    const s = await DoneAPI.getSettings();
+    const v = s.porcelainPrice;
+    $('#pPorcelain').value = v != null && v !== '' ? v : '';
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('button[data-view="settings"]')) loadPrices(); });
+  $('#pricesForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#pricesMsg'), raw = $('#pPorcelain').value.trim(), v = raw === '' ? null : Number(raw);
+    if (v !== null && !(v >= 0)) return (msg.textContent = 'اكتب رقم صحيح');
+    try { await DoneAPI.saveSettings({ porcelainPrice: v }); msg.textContent = ''; toast('تم حفظ السعر'); }
+    catch { msg.textContent = 'ما انحفظ السعر — سجّل دخولك من جديد وجرّب'; }
+  });
+
   $('#credForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('#credErr');

@@ -25,8 +25,10 @@
     return i > 0 ? `${t.slice(0, i).trim()}<small class="quick__sub">${t.slice(i)}</small>` : t;
   };
 
-  // Kitchen countertops open the calculator first (kitchen-calc.js); every other service goes straight to the request
-  const svcLink = (s) => (s.id === 'kitchen' ? 'href="#kitchen-calc" data-open-calc' : `href="#request" data-preselect="${s.id}"`);
+  // Services with a calculator (calculators.js) open it first; the others go straight to the request
+  const CALC_IDS = ['kitchen', 'sink', 'table', 'porcelain'];
+  const hasCalc = (s) => CALC_IDS.includes(s.id);
+  const svcLink = (s) => (hasCalc(s) ? `href="#calc-${s.id}" data-open-calc="${s.id}"` : `href="#request" data-preselect="${s.id}"`);
 
   function renderServices() {
     $('#megaGrid').innerHTML = SERVICES.map((s) => `
@@ -54,7 +56,7 @@
     // clear "Request ..." buttons on the home page
     $('#quickGrid').innerHTML = SERVICES.map((s) => `
       <a ${svcLink(s)} class="quick__item ${s.tone === 'featured' ? 'quick__item--featured' : ''}">
-        <span class="quick__img"><img src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" loading="lazy">${s.id === 'kitchen' ? `<em class="quick__badge">${svg('ruler')}${t('kc.open')}</em>` : ''}</span>
+        <span class="quick__img"><img src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" loading="lazy">${hasCalc(s) ? `<em class="quick__badge">${svg('ruler')}${t('kc.open')}</em>` : ''}</span>
         <span class="quick__body">
           <span class="quick__ico">${svg(s.icon)}</span>
           <span class="quick__label">${splitTitle(s[lang].t)}</span>

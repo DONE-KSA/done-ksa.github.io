@@ -230,9 +230,151 @@
     if(p.sides.length > 1) parts.push("المجموع: " + n(total) + " سم طولي");
     return parts.join("\n");
   }
+  /* ===== Sink (مغسلة): top view + front view, to scale =====
+     plan = {kind:"sink", type, length, depth:55, height:25, basins:[{c, pos}], faucet:"top"|"wall", stone}
+     c = distance from the LEFT end (standing in front of it) to the CENTRE of the basin.
+     Inner basin opening = 45 × 35 (same as the tile count); an outer basin is a bowl sitting on the top. */
+  var SINK_BW = 45, SINK_BD = 35, BOWL_W = 42, BOWL_D = 34;
+  var POS = {left: "على اليسار", center: "بالنص", right: "على اليمين", auto: "متوزع بالتساوي", custom: ""};
+  function sinkNorm(p){
+    var type = String(p.type||""), inner = type.indexOf("داخلي") >= 0;
+    return {kind: "sink", type: type, inner: inner, shelf: type.indexOf("مع رف") >= 0,
+      length: +p.length||120, depth: +p.depth||55, height: +p.height||25,
+      basins: (p.basins||[]).map(function(b){ return {c: +b.c||0, pos: POS.hasOwnProperty(b.pos)? b.pos : "custom"}; }),
+      faucet: p.faucet==="wall"? "wall" : "top",
+      stone: cleanStone(p.stone)};
+  }
+  function sinkBasinW(p){ return p.inner? SINK_BW : BOWL_W; }
+  var TAP_GAP = 3.5, SHELF_T = 10;   // faucet hole centre -> basin back edge
+  // basin sits a little towards the front: back gap rounded to 0.5 cm
+  function sinkBack(p){ var bd = p.inner? SINK_BD : BOWL_D; return Math.round(((p.depth - bd)/2 + 2)*2)/2; }
+  function sinkPlanIssues(p0){
+    var p = sinkNorm(p0), out = [], w = sinkBasinW(p), L = p.length;
+    var list = p.basins.slice().sort(function(a,b){ return a.c-b.c; });
+    list.forEach(function(b, i){
+      if(b.c - w/2 < 0 || b.c + w/2 > L) out.push("الحوض" + (list.length>1? " " + (i+1) : "") + " طالع برا المغسلة (طولها " + L + " سم، والحوض " + w + " سم).");
+      else if(b.c - w/2 < 5 || b.c + w/2 > L - 5) out.push("الحوض" + (list.length>1? " " + (i+1) : "") + " قريب كتير من الطرف، خلي 5 سم عالأقل.");
+    });
+    for(var i=1;i<list.length;i++) if(list[i].c - list[i-1].c < w + 5) out.push("الحوضين قراب من بعض كتير، لازم يكون بين نصّين الحوضين " + (w + 5) + " سم عالأقل.");
+    return out;
+  }
+  function sinkPlanSvg(p0){
+    var p = sinkNorm(p0), L = p.length, D = p.depth, H = p.height, w = sinkBasinW(p), bd = p.inner? SINK_BD : BOWL_D;
+    var fs = Math.max(6, Math.min(13, L/14)), lw = n(fs/14), g = [];
+    var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    var ext = function(x,y){ minX = Math.min(minX,x); maxX = Math.max(maxX,x); minY = Math.min(minY,y); maxY = Math.max(maxY,y); };
+    var R = function(x,y,wd,ht,a){ ext(x,y); ext(x+wd,y+ht); g.push('<rect x="'+n(x)+'" y="'+n(y)+'" width="'+n(wd)+'" height="'+n(ht)+'" '+a+'/>'); };
+    var Ln = function(x1,y1,x2,y2,a){ ext(x1,y1); ext(x2,y2); g.push('<line x1="'+n(x1)+'" y1="'+n(y1)+'" x2="'+n(x2)+'" y2="'+n(y2)+'" '+(a||'stroke="#7a6a5a" stroke-width="'+lw+'"')+'/>'); };
+    var T = function(x,y,t,sz,a,rot){ sz = sz||fs; var half = String(t).length*sz*0.3;
+      if(rot){ ext(x-sz,y-half); ext(x+sz,y+half); } else { ext(x-half,y-sz*0.6); ext(x+half,y+sz*0.6); }
+      g.push('<text x="'+n(x)+'" y="'+n(y)+'" font-size="'+n(sz)+'" text-anchor="middle" dominant-baseline="middle" '+(a||'fill="#4a3b2e"')+(rot? ' transform="rotate(-90 '+n(x)+' '+n(y)+')"' : '')+'>'+esc(t)+'</text>'); };
+    // horizontal dimension at height y (text above), vertical one at x (text to the right)
+    var dimH = function(x1,x2,y,t){ if(x2-x1 < 0.5) return; Ln(x1,y,x2,y); Ln(x1,y-fs*0.35,x1,y+fs*0.35); Ln(x2,y-fs*0.35,x2,y+fs*0.35);
+      var small = (x2-x1) < String(t).length*fs*0.6; T((x1+x2)/2, y - fs*(small? 0.9 : 0.65), t, small? fs*0.75 : fs); };
+    var dimV = function(x,y1,y2,t,left,sz){ if(y2-y1 < 0.5) return; sz = sz||fs; Ln(x,y1,x,y2); Ln(x-fs*0.35,y1,x+fs*0.35,y1); Ln(x-fs*0.35,y2,x+fs*0.35,y2);
+      var small = (y2-y1) < String(t).length*sz*0.6; T(x + (left? -1 : 1)*sz*0.75, (y1+y2)/2, t, small? sz*0.8 : sz, null, !small); };
+    var st = p.stone ? stoneDefs(p.stone, fs) : null, fill = st? 'url(#'+st.id+')' : '#efe7dc';
+    var dark = st && parseInt(p.stone.base.slice(1,3),16) < 110, edge = 'stroke="#6d2023" stroke-width="'+n(fs/7)+'"';
+    if(st) g.push(st.defs);
+    var basins = p.basins.slice().sort(function(a,b){ return a.c-b.c; });
+    var bv = sinkBack(p);                                  // wall -> basin back edge
+    var tapV = bv - TAP_GAP;                               // tap hole centre, 3.5 cm behind the basin
+    // ---- top view (y: 0 = wall, D = front) ----
+    var wallT = Math.max(4, fs*0.85);
+    R(0, -wallT, L, wallT, 'fill="#cbbda6"');
+    R(0, 0, L, D, 'fill="'+fill+'" '+edge);
+    if(st && st.gloss) R(0, 0, L, D, 'fill="url(#'+st.gloss+')"');
+    basins.forEach(function(b, i){
+      var x1 = b.c - w/2, cx = b.c, cy = bv + bd/2;
+      if(p.inner){
+        R(x1, bv, w, bd, 'rx="'+n(Math.min(6, bd/5))+'" fill="#ffffff" fill-opacity=".9" stroke="#6d2023" stroke-width="'+n(fs/10)+'" stroke-dasharray="'+n(fs/2)+' '+n(fs/4)+'"');
+      } else {
+        ext(cx - w/2, cy - bd/2); ext(cx + w/2, cy + bd/2);
+        g.push('<ellipse cx="'+n(cx)+'" cy="'+n(cy)+'" rx="'+n(w/2)+'" ry="'+n(bd/2)+'" fill="#fbfaf7" stroke="#8c8a86" stroke-width="'+n(fs/9)+'"/>');
+      }
+      g.push('<circle cx="'+n(cx)+'" cy="'+n(cy + bd*0.34)+'" r="'+n(Math.max(1.4, fs*0.2))+'" fill="#8c8a86"/>');
+      var bl = (p.inner? "حوض" : "حوض خارجي") + (basins.length>1? " " + (i+1) : "");
+      var sz = Math.max(3, Math.min(fs*1.05, w*(p.inner? 0.86 : 0.62)/(Math.max(7, bl.length)*0.56), bd*0.26));
+      if(!p.inner) R(cx - bl.length*sz*0.3, cy - sz*1.6, bl.length*sz*0.6, sz*1.3, 'rx="'+n(sz*0.3)+'" fill="#fbfaf7"');
+      T(cx, cy - sz*0.95, bl, sz, 'fill="#6d2023" font-weight="700"');
+      if(p.inner) T(cx, cy + sz*0.25, w +"‎×‎" + bd, sz*0.9, 'fill="#6d2023" direction="ltr"');
+      if(p.faucet==="top"){ g.push('<circle cx="'+n(cx)+'" cy="'+n(tapV)+'" r="1.75" fill="#fff" stroke="#6d2023" stroke-width="'+n(fs/10)+'"/>'); ext(cx, tapV); }
+      // extension lines from the basin's left/right edges up to the dimensions
+      [x1, x1 + w].forEach(function(ex){ Ln(ex, -wallT - fs*1.4 + fs*0.5, ex, p.inner? bv : cy, 'stroke="#6d2023" stroke-width="'+n(lw*0.8)+'" stroke-dasharray="'+n(fs/3)+' '+n(fs/4)+'" opacity=".55"'); });
+    });
+    // front edge line
+    Ln(0, D - 2, L, D - 2, 'stroke="'+(dark? "#f0dccd" : "#6d2023")+'" stroke-width="'+lw+'" stroke-dasharray="'+n(fs/2)+' '+n(fs/3)+'"');
+    // "الجدار" where no basin centre line crosses it
+    var wx = [L/2, L*0.25, L*0.75, fs*2.2, L - fs*2.2].map(function(x){ return [x, basins.reduce(function(m,b){ return Math.min(m, Math.abs(b.c - x)); }, 1e9)]; })
+      .sort(function(a,b){ return b[1]-a[1]; })[0][0];
+    T(wx, -wallT/2, "الجدار", Math.min(fs*0.75, wallT*1.15), 'fill="#5a4630" font-weight="700"');
+    // dimensions above: left end -> basin centre(s) -> right end, then the full length
+    var base = -wallT - fs*1.4, x = 0;
+    basins.forEach(function(b){ var a = b.c - w/2; dimH(x, a, base, n(a - x)); dimH(a, a + w, base, n(w)); x = a + w; });
+    if(basins.length) dimH(x, L, base, n(L - x));
+    dimH(0, L, base - (basins.length? fs*2.2 : 0), "الطول " + n(L) + " سم");
+    dimV(L + fs*1.3, 0, D, "العمق " + D);
+    // across the depth (left side): wall -> basin -> front
+    if(basins.length){ var dx = -fs*1.3;
+      dimV(dx, 0, bv, n(bv), true); dimV(dx, bv, bv + bd, n(bd), true); dimV(dx, bv + bd, D, n(D - bv - bd), true);
+      Ln(0, bv, dx - fs*0.2, bv, 'stroke="#6d2023" stroke-width="'+n(lw*0.7)+'" stroke-dasharray="'+n(fs/4)+' '+n(fs/4)+'" opacity=".4"');
+      Ln(0, bv + bd, dx - fs*0.2, bv + bd, 'stroke="#6d2023" stroke-width="'+n(lw*0.7)+'" stroke-dasharray="'+n(fs/4)+' '+n(fs/4)+'" opacity=".4"');
+      if(p.faucet==="top"){ var fb = basins[basins.length-1];   // 3.5 cm between the tap hole and the basin
+        var tx3 = fb.c + 5, s3 = Math.max(3, fs*0.6);
+        Ln(fb.c + 2, tapV, tx3 + 1, tapV, 'stroke="#6d2023" stroke-width="'+n(lw*0.7)+'"');
+        Ln(tx3, tapV, tx3, bv, 'stroke="#6d2023" stroke-width="'+n(lw*0.8)+'"');
+        T(tx3 + s3*1.1, tapV + TAP_GAP/2, TAP_GAP, s3, 'fill="#6d2023" font-weight="700"'); } }
+    T(L/2, D + fs*1.3, "منظر من فوق · ↓ الأمام" + (p.faucet==="top"? " · ○ فتحة خلاط" : ""), fs*0.8, 'fill="#8a7b6c"');
+    // ---- front view (y0 = top of the sink) ----
+    var bowlH = p.inner? 0 : 14, tapH = 16, y0 = D + fs*3.2 + Math.max(bowlH, p.faucet==="top"? tapH : 0);
+    R(0, y0, L, H, 'fill="'+fill+'" '+edge);
+    Ln(0, y0 + 2, L, y0 + 2, 'stroke="'+(dark? "#f0dccd" : "#6d2023")+'" stroke-width="'+lw+'" opacity=".6"');
+    basins.forEach(function(b){   // tap first: it stands behind the bowl
+      if(p.faucet==="top"){ var tx = b.c, th = p.inner? tapH : bowlH + 6, rw = 3;
+        ext(tx - 6, y0 - th - 2);
+        g.push('<rect x="'+n(tx - rw/2)+'" y="'+n(y0 - th)+'" width="'+rw+'" height="'+n(th)+'" rx="1" fill="#a3a9af"/>'
+          + '<rect x="'+n(tx - 6)+'" y="'+n(y0 - th - 2)+'" width="12" height="3" rx="1.5" fill="#8d9399"/>'
+          + '<rect x="'+n(tx - 4)+'" y="'+n(y0 - 1.6)+'" width="8" height="1.6" rx=".8" fill="#8d9399"/>'); }
+    });
+    basins.forEach(function(b){
+      if(p.inner) R(b.c - w/2, y0 + 2, w, 15, 'fill="none" stroke="#6d2023" stroke-width="'+n(fs/12)+'" stroke-dasharray="'+n(fs/2.5)+' '+n(fs/4)+'" opacity=".7"');
+      else { ext(b.c - w/2, y0 - bowlH); g.push('<path d="M'+n(b.c - w/2)+' '+n(y0 - bowlH)+' Q '+n(b.c - w/2 + 2)+' '+n(y0)+' '+n(b.c)+' '+n(y0)+' Q '+n(b.c + w/2 - 2)+' '+n(y0)+' '+n(b.c + w/2)+' '+n(y0 - bowlH)+' Z" fill="#fbfaf7" stroke="#8c8a86" stroke-width="'+n(fs/9)+'"/>'); }
+    });
+    var yB = y0 + H;
+    if(p.shelf){ var sy = yB + Math.max(14, fs*2.2); R(0, sy, L, SHELF_T, 'fill="'+fill+'" '+edge);
+      T(L/2, sy + SHELF_T/2, "رف", Math.min(fs*0.9, SHELF_T*0.7), 'fill="#6d2023" font-weight="700"');
+      dimV(L + fs*1.3, sy, sy + SHELF_T, String(SHELF_T));
+      T(L/2, sy + SHELF_T + fs*0.9, "رف بطول المغسلة وعمقها، سماكته " + SHELF_T + " سم", fs*0.8); yB = sy + SHELF_T + fs*1.2; }
+    dimV(L + fs*1.3, y0, y0 + H, String(H));
+    T(L/2, yB + fs*1.3, "منظر من قدام · الارتفاع " + H + " سم" +(p.inner? " · الخط المتقطع = الحوض من جوا (عمقه 15)" : ""), fs*0.8, 'fill="#8a7b6c"');
+    var foot = (p.type? p.type + " · " : "") + "⁦" + L + "×" + D + "×" + H + "⁩" +(p.stone && p.stone.img? " · صورة الصنف " + p.stone.code : p.stone && p.stone.name? " · اللون: " + p.stone.name + " (تقريبي)" : "");
+    var fy = yB + fs*2.8; T(L/2, fy, foot, fs*0.8, 'fill="#8a7b6c"');
+    var pad = fs*0.8, vx = minX - pad, vy = minY - pad, vw = maxX - minX + pad*2, vh = maxY - minY + pad*2;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+n(vx)+' '+n(vy)+' '+n(vw)+' '+n(vh)+'" font-family="Tajawal,Tahoma,Arial,sans-serif" role="img" aria-label="رسم المغسلة" style="width:100%;height:auto;display:block;max-height:560px">'
+      + g.join("") + '</svg>';
+  }
+  function sinkPlanText(p0){
+    var p = sinkNorm(p0), w = sinkBasinW(p), parts = [];
+    parts.push("رسم المغسلة (" + (p.type||"مغسلة") + "): الطول " + p.length + " سم، العمق " + p.depth + " سم، الارتفاع " + p.height + " سم");
+    var list = p.basins.slice().sort(function(a,b){ return a.c-b.c; });
+    list.forEach(function(b, i){
+      var nm = (p.inner? "الحوض" : "الحوض الخارجي") + (list.length>1? " " + (i+1) : "");
+      var where = b.pos==="auto" && list.length===1? POS.center : POS[b.pos];
+      parts.push("   " + nm + (where? " " + where : "") + ": يبعد " + n(b.c - w/2) + " سم من اليسار و" + n(p.length - b.c - w/2) + " سم من اليمين، مقاسه " + (p.inner? "" : "تقريباً ") + w + "‎×‎" + (p.inner? SINK_BD : BOWL_D) + " سم");
+    });
+    var bk = sinkBack(p), bdd = p.inner? SINK_BD : BOWL_D;
+    if(list.length) parts.push("   " + (p.inner? "الحوض" : "الحوض الخارجي") + " يبعد " + n(bk) + " سم عن الجدار و" + n(p.depth - bk - bdd) + " سم عن الحافة الأمامية" + (p.inner? "" : " (عرضه " + bdd + " سم تقريباً)"));
+    parts.push("   الخلاط: " +(p.faucet==="top"? "فتحة على السطح ورا كل حوض، نصّها على بعد " + TAP_GAP + " سم من الحوض (" + n(bk - TAP_GAP) + " سم من الجدار)" : "من الجدار، بدون فتحة بالسطح"));
+    if(p.shelf) parts.push("   رف تحت المغسلة بنفس الطول والعمق، سماكته " + SHELF_T + " سم");
+    return parts.join("\n");
+  }
   window.kitchenPlanSvg = kitchenPlanSvg;
   window.kitchenPlanText = kitchenPlanText;
   window.kitchenPlanIssues = kitchenPlanIssues;
   window.kitchenPlanSideNames = sideNames;
   window.KITCHEN_SHAPES = SHAPES;
+  window.sinkPlanSvg = sinkPlanSvg;
+  window.sinkPlanText = sinkPlanText;
+  window.sinkPlanIssues = sinkPlanIssues;
+  window.SINK_BASIN_W = function(type){ return String(type||"").indexOf("داخلي") >= 0 ? SINK_BW : BOWL_W; };
 })();

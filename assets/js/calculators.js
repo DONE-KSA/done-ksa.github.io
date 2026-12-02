@@ -1,0 +1,433 @@
+/* DONE | تمّ — service calculators (one shared window):
+   - kitchen:   countertop plan (shape, sides, depth, walls, sink/gas cutouts) — same inputs as the Makarem calculator
+   - sink:      custom sink (type, length, basin positions, faucet) — same inputs as the Makarem calculator
+   - table:     table top (shape, type, size) — same sizes/types as the Makarem calculator
+   - porcelain: porcelain slab installation (slab size, room areas) with the admin's price per m²
+   Drawings for kitchen + sink come from kitchen-plan.js. No prices except porcelain (set in the admin page).
+   "Order with these measurements" opens the normal request with the service ticked and the details in the notes. */
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const EN = () => document.documentElement.lang === 'en';
+  const T = (ar, en) => (EN() ? en : ar);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const num = (v) => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) && x > 0 ? x : 0; };
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const fmt = (v, d = 2) => Number(v || 0).toLocaleString('en', { maximumFractionDigits: d });
+  const chips = (list, cur, attr) => `<div class="kc-chips">${list.map(([k, ar, en]) => `<button type="button" class="kc-chip ${cur === k ? 'on' : ''}" ${attr}="${esc(k)}">${T(ar, en)}</button>`).join('')}</div>`;
+  const field = (label, inner) => `<label class="kc-field"><span>${label}</span>${inner}</label>`;
+  const numInput = (attrs, v) => `<input class="input" type="number" inputmode="decimal" min="0" step="any" ${attrs} value="${v === 0 || v ? v : ''}">`;
+  const select = (attrs, opts, cur) => `<select class="input" ${attrs}>${opts.map(([v, txt]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(txt)}</option>`).join('')}</select>`;
+
+  let SETTINGS = {};
+
+  /* ================= kitchen countertops ================= */
+  const kitchen = (() => {
+    const DEF = { straight: [300], L: [300, 200], U: [200, 300, 200], pieces: [200, 150] };
+    const SHAPES = [['straight', 'مستقيم', 'Straight'], ['L', 'حرف L', 'L-shape'], ['U', 'حرف U', 'U-shape'], ['pieces', 'قطع منفصلة', 'Separate pieces']];
+    const SIDE_EN = { 'السطح': 'Top', 'الضلع الخلفي': 'Back side', 'الضلع اليسار': 'Left side', 'الضلع اليمين': 'Right side' };
+    const sideLabel = (nm) => (EN() ? (SIDE_EN[nm] || nm.replace('قطعة', 'Piece')) : nm);
+    const P = { shape: 'straight', corner: 'left', sides: [300], depth: 62, edge: 5, walls: false, wallH: 60, cutouts: [] };
+    const fromBack = (si) => (P.shape === 'L' && si === 1) || (P.shape === 'U' && si !== 1);
+    return {
+      service: 'kitchen',
+      title: () => T('حاسبة أسطح المطابخ', 'Kitchen Countertop Calculator'),
+      sub: () => T('ارسم سطحك بالمقاسات وشوف الطول المطلوب بالمتر الطولي، ثم اطلب بنفس المقاسات.', 'Draw your countertop to size and see the total length in linear metres, then order with the same measurements.'),
+      form() {
+        const names = window.kitchenPlanSideNames(P);
+        const sides = P.sides.map((len, i) => field(`${esc(sideLabel(names[i]))} (${T('سم', 'cm')})`,
+          `<span class="kc-inline">${numInput(`data-k-side="${i}"`, len)}${P.shape === 'pieces' && P.sides.length > 1 ? `<button type="button" class="kc-x" data-k-rmside="${i}" aria-label="${T('حذف', 'Remove')}">×</button>` : ''}</span>`)).join('');
+        const sideOpts = names.map((nm, i) => [i, sideLabel(nm)]);
+        const cuts = P.cutouts.map((c, i) => `
+          <div class="kc-cut"><div class="kc-cut__head"><b>${c.kind === 'gas' ? T('فتحة غاز', 'Hob cutout') : T('فتحة مجلى', 'Sink cutout')}</b>
+            <button type="button" class="kc-x" data-k-rmcut="${i}" aria-label="${T('حذف', 'Remove')}">×</button></div>
+            <div class="kc-cut__grid">
+              ${P.sides.length > 1 ? field(T('على', 'On'), select(`data-k-cut="${i}" data-f="side"`, sideOpts, c.side)) : ''}
+              ${field(fromBack(c.side) ? T('المسافة من الجدار الخلفي (سم)', 'From back wall (cm)') : T('المسافة من اليسار (سم)', 'From the left (cm)'), numInput(`data-k-cut="${i}" data-f="from"`, c.from))}
+              ${field(c.kind === 'gas' ? T('طول الفتحة (سم)', 'Cutout length (cm)') : T('عرض الفتحة (سم)', 'Cutout width (cm)'), numInput(`data-k-cut="${i}" data-f="w"`, c.w))}
+              ${c.kind === 'gas' ? field(T('عرض الفتحة (سم)', 'Cutout width (cm)'), numInput(`data-k-cut="${i}" data-f="d"`, c.d)) : ''}
+            </div></div>`).join('');
+        return `
+          <div class="kc-label">${T('شكل السطح', 'Countertop shape')}</div>${chips(SHAPES, P.shape, 'data-k-shape')}
+          <div class="kc-row">
+            ${field(T('عمق السطح', 'Depth'), select('data-k-depth', [60, 61, 62].map((d) => [d, `${d} ${T('سم', 'cm')}`]), P.depth))}
+            ${P.shape === 'L' ? field(T('الزاوية', 'Corner'), select('data-k-corner', [['left', T('على اليسار', 'On the left')], ['right', T('على اليمين', 'On the right')]], P.corner)) : ''}
+          </div>
+          <p class="kc-hint">${T('+ حافة أمامية 5 سم', '+ 5 cm front edge')}</p>
+          <div class="kc-label">${T('الأطوال', 'Lengths')}</div><div class="kc-sides">${sides}</div>
+          ${P.shape === 'pieces' ? `<button type="button" class="kc-add" data-k-addside>+ ${T('قطعة', 'Piece')}</button>` : ''}
+          ${P.shape === 'L' || P.shape === 'U' ? `<p class="kc-hint">${T('كل ضلع بطوله الكامل (الزاوية محسوبة على الضلعين).', 'Each side at its full length (the corner counts on both sides).')}</p>` : ''}
+          <div class="kc-label">${T('جدران المطبخ', 'Kitchen walls')}</div>
+          ${chips([['0', 'بدون جدران', 'No walls'], ['1', 'مع جدران (60 سم)', 'With walls (60 cm)']], P.walls ? '1' : '0', 'data-k-walls')}
+          <div class="kc-label">${T('الفتحات', 'Cutouts')}</div>${cuts}
+          <div class="kc-adds"><button type="button" class="kc-add" data-k-addcut="sink">+ ${T('فتحة مجلى', 'Sink cutout')}</button>
+            <button type="button" class="kc-add" data-k-addcut="gas">+ ${T('فتحة غاز', 'Hob cutout')}</button></div>`;
+      },
+      svg: () => window.kitchenPlanSvg(P),
+      issues: () => window.kitchenPlanIssues(P),
+      sum: () => [[T('الطول الإجمالي', 'Total length'), `${fmt(P.sides.reduce((a, b) => a + (b || 0), 0) / 100)} ${T('متر طولي', 'linear m')}`], [T('عدد الأضلاع / القطع', 'Sides / pieces'), P.sides.length]],
+      note: () => T('السعر يتحدد بعد اختيار الخامة ورفع المقاسات في الموقع.', 'The price is set once the material is chosen and the site is measured.'),
+      text: () => window.kitchenPlanText(P),
+      click(el) {
+        if (el.dataset.kShape) {
+          const first = P.sides[0];
+          P.shape = el.dataset.kShape; P.sides = DEF[P.shape].slice();
+          if (P.shape === 'straight' && first) P.sides[0] = first;
+          P.cutouts = P.cutouts.filter((c) => c.side < P.sides.length);
+        } else if (el.dataset.kWalls) P.walls = el.dataset.kWalls === '1';
+        else if (el.hasAttribute('data-k-addside')) P.sides.push(150);
+        else if (el.dataset.kRmside) {
+          const i = +el.dataset.kRmside; P.sides.splice(i, 1);
+          P.cutouts = P.cutouts.filter((c) => c.side !== i).map((c) => (c.side > i ? { ...c, side: c.side - 1 } : c));
+        } else if (el.dataset.kAddcut) {
+          const kind = el.dataset.kAddcut, side = P.shape === 'U' ? 1 : 0, same = P.cutouts.filter((c) => c.side === side);
+          const from = same.length ? same.reduce((a, c) => Math.max(a, c.from + c.w), 0) + 30 : (P.shape === 'U' || (P.shape === 'L' && P.corner === 'left') ? 80 : 40);
+          P.cutouts.push(kind === 'gas' ? { side, kind, from, w: 60, d: 48 } : { side, kind, from, w: 80 });
+        } else if (el.dataset.kRmcut) P.cutouts.splice(+el.dataset.kRmcut, 1);
+        else return false;
+        return true;
+      },
+      input(el) {
+        if (el.dataset.kSide != null) P.sides[+el.dataset.kSide] = num(el.value);
+        else if (el.dataset.kCut != null && el.dataset.f !== 'side') P.cutouts[+el.dataset.kCut][el.dataset.f] = num(el.value);
+        else return false;
+        return 'out';
+      },
+      change(el) {
+        if (el.hasAttribute('data-k-depth')) P.depth = +el.value;
+        else if (el.hasAttribute('data-k-corner')) P.corner = el.value;
+        else if (el.dataset.kCut != null && el.dataset.f === 'side') P.cutouts[+el.dataset.kCut].side = +el.value;
+        else return false;
+        return 'all';
+      },
+    };
+  })();
+
+  /* ================= custom sinks ================= */
+  const sink = (() => {
+    const TYPES = [
+      ['داخلي - بدون رف', 'داخلي - بدون رف', 'Inner basin - no shelf'], ['داخلي - مع رف', 'داخلي - مع رف', 'Inner basin - with shelf'],
+      ['خارجي - بدون رف', 'خارجي - بدون رف', 'Bowl on top - no shelf'], ['خارجي - مع رف', 'خارجي - مع رف', 'Bowl on top - with shelf'],
+      ['داخلي حوضين - بدون رف', 'داخلي حوضين - بدون رف', 'Double inner - no shelf'], ['داخلي حوضين - مع رف', 'داخلي حوضين - مع رف', 'Double inner - with shelf'],
+    ];
+    const LENGTHS = [60, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300];
+    const S = { kind: 'sink', type: 'داخلي - بدون رف', length: 120, depth: 55, height: 25, faucet: 'top', basins: [] };
+    const inner = () => S.type.includes('داخلي');
+    const count = () => (S.type.includes('حوضين') ? 2 : 1);
+    const bw = () => (inner() ? 45 : 42);
+    function posC(pos, i, n) {
+      const L = S.length, w = bw(), m = Math.min(10, (L - w) / 2);
+      if (pos === 'left') return m + w / 2;
+      if (pos === 'right') return L - m - w / 2;
+      if (pos === 'center') return L / 2;
+      return n === 1 ? L / 2 : (i === 0 ? L / 4 : (3 * L) / 4);
+    }
+    function sync() {
+      const n = count();
+      while (S.basins.length < n) S.basins.push({ pos: 'auto', c: 0 });
+      S.basins.length = n;
+      S.basins.forEach((b, i) => { if (b.pos !== 'custom') b.c = posC(b.pos, i, n); });
+    }
+    sync();
+    const posOpts = () => (count() === 1
+      ? [['auto', T('بالنص', 'Centred')], ['left', T('على اليسار', 'On the left')], ['right', T('على اليمين', 'On the right')], ['custom', T('مسافة خاصة', 'Custom distance')]]
+      : [['auto', T('متوزعين بالتساوي', 'Evenly spread')], ['left', T('على اليسار', 'On the left')], ['center', T('بالنص', 'Centred')], ['right', T('على اليمين', 'On the right')], ['custom', T('مسافة خاصة', 'Custom distance')]]);
+    return {
+      service: 'sink',
+      title: () => T('حاسبة تفصيل المغاسل', 'Custom Sink Calculator'),
+      sub: () => T('اختر نوع المغسلة وطولها ومكان الحوض، وشوف رسمها بالمقاسات، ثم اطلب بنفس المقاسات.', 'Pick the sink type, length and basin position, see it drawn to size, then order with the same measurements.'),
+      form() {
+        const w = bw();
+        const basins = S.basins.map((b, i) => `
+          <div class="kc-cut"><div class="kc-cut__head"><b>${inner() ? T('الحوض', 'Basin') : T('الحوض الخارجي', 'Bowl')}${S.basins.length > 1 ? ' ' + (i + 1) : ''}</b>
+            <small class="muted">${inner() ? '45×35 ' + T('سم', 'cm') : T('تقريباً 42×34 سم', 'about 42×34 cm')}</small></div>
+            <div class="kc-cut__grid">
+              ${field(T('المكان', 'Position'), select(`data-s-pos="${i}"`, posOpts(), b.pos))}
+              ${field(T('من اليسار (سم)', 'From the left (cm)'), numInput(`data-s-left="${i}"`, r1(b.c - w / 2)))}
+              ${field(T('من اليمين (سم)', 'From the right (cm)'), numInput(`data-s-right="${i}"`, r1(S.length - b.c - w / 2)))}
+            </div></div>`).join('');
+        return `
+          <div class="kc-label">${T('نوع المغسلة', 'Sink type')}</div>${chips(TYPES, S.type, 'data-s-type')}
+          <div class="kc-row">${field(T('طول المغسلة', 'Sink length'), select('data-s-len', LENGTHS.map((l) => [l, `${l} × 55 × 25 ${T('سم', 'cm')}`]), S.length))}</div>
+          <p class="kc-hint">${T('العمق 55 سم والارتفاع 25 سم.', 'Depth 55 cm, height 25 cm.')}</p>
+          <div class="kc-label">${T('مكان الحوض', 'Basin position')}</div>${basins}
+          <div class="kc-row">${field(T('الخلاط', 'Faucet'), select('data-s-faucet', [['top', T('فتحة خلاط على السطح (ورا الحوض)', 'Tap hole on the top (behind the basin)')], ['wall', T('الخلاط من الجدار (بدون فتحة)', 'Wall-mounted tap (no hole)')]], S.faucet))}</div>`;
+      },
+      svg: () => window.sinkPlanSvg(S),
+      issues: () => window.sinkPlanIssues(S),
+      sum: () => [[T('المقاس', 'Size'), `${S.length} × 55 × 25 ${T('سم', 'cm')}`], [T('عدد الأحواض', 'Basins'), count()], [T('الرف', 'Shelf'), S.type.includes('مع رف') ? T('مع رف', 'Yes') : T('بدون رف', 'No')]],
+      note: () => T('مع ألواح الفوم أو المارموكس لدعم قوة المغسلة. السعر يتحدد بعد اختيار الخامة.', 'Backed with foam or Marmox boards. The price is set once the material is chosen.'),
+      text: () => window.sinkPlanText(S),
+      click(el) {
+        if (!el.dataset.sType) return false;
+        S.type = el.dataset.sType; sync(); return true;
+      },
+      input(el) {
+        const w = bw();
+        if (el.dataset.sLeft != null) { const b = S.basins[+el.dataset.sLeft]; b.pos = 'custom'; b.c = num(el.value) + w / 2; }
+        else if (el.dataset.sRight != null) { const b = S.basins[+el.dataset.sRight]; b.pos = 'custom'; b.c = S.length - num(el.value) - w / 2; }
+        else return false;
+        // keep the opposite distance field in step without rebuilding the form
+        const i = +(el.dataset.sLeft ?? el.dataset.sRight), b = S.basins[i];
+        const other = el.dataset.sLeft != null ? $(`[data-s-right="${i}"]`) : $(`[data-s-left="${i}"]`);
+        if (other) other.value = r1(el.dataset.sLeft != null ? S.length - b.c - w / 2 : b.c - w / 2);
+        const sel = $(`[data-s-pos="${i}"]`); if (sel) sel.value = 'custom';
+        return 'out';
+      },
+      change(el) {
+        if (el.hasAttribute('data-s-len')) { S.length = +el.value; sync(); }
+        else if (el.hasAttribute('data-s-faucet')) S.faucet = el.value;
+        else if (el.dataset.sPos != null) { const b = S.basins[+el.dataset.sPos]; b.pos = el.value; sync(); }
+        else if (el.dataset.sLeft != null || el.dataset.sRight != null) return 'all';
+        else return false;
+        return 'all';
+      },
+    };
+  })();
+
+  /* ================= table tops ================= */
+  const table = (() => {
+    const SHAPES = [['rect', 'مستطيل', 'Rectangle'], ['rounded', 'منحني الأطراف', 'Rounded corners'], ['oval', 'بيضاوي', 'Oval'], ['round', 'دائري', 'Round']];
+    const SIZES = [[180, 90], [200, 100], [220, 110], [240, 110], [240, 120], [260, 120], [280, 120]];
+    const S = { shape: 'rect', type: 'thick', size: 0, L: 0, W: 0, support: 'wood' };
+    const types = () => (S.shape === 'rect'
+      ? [['thick', 'مع خشب سماكة 5 سم', 'With wood, 5 cm thick look'], ['wood', 'مع خشب', 'With wood']]
+      : [['wood', 'مع خشب', 'With wood']]);
+    const dims = () => {
+      if (S.shape === 'round') return [120, 120];
+      if (S.L > 0 && S.W > 0) return [Math.max(S.L, S.W), Math.min(S.L, S.W)];
+      return SIZES[S.size];
+    };
+    const shapeName = () => T(...SHAPES.find((s) => s[0] === S.shape).slice(1));
+    const typeName = () => T(...types().find((t) => t[0] === S.type).slice(1));
+    const area = () => {
+      const [L, W] = dims();
+      let a = S.shape === 'oval' || S.shape === 'round' ? (Math.PI * L * W) / 4 : L * W;
+      if (S.type === 'thick') a += 2 * 4.5 * L + 2 * 4.5 * W;   // 4.5 cm edge strips all round
+      return a / 10000;
+    };
+    function svgTop() {
+      const [L, W] = dims(), fs = Math.max(8, L / 22), pad = fs * 3;
+      let shape;
+      if (S.shape === 'oval') shape = `<ellipse cx="${L / 2}" cy="${W / 2}" rx="${L / 2}" ry="${W / 2}"`;
+      else if (S.shape === 'round') shape = `<circle cx="${L / 2}" cy="${W / 2}" r="${L / 2}"`;
+      else shape = `<rect x="0" y="0" width="${L}" height="${W}" rx="${S.shape === 'rounded' ? Math.min(W * 0.18, 25) : 1.5}"`;
+      const line = 'stroke="#7a6a5a" stroke-width="' + r2(fs / 14) + '"';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${L + pad * 2} ${W + pad * 2.2}" font-family="Tajawal,Tahoma,Arial,sans-serif" style="width:100%;height:auto;display:block;max-height:360px" role="img" aria-label="${T('رسم الطاولة', 'Table drawing')}">
+        ${shape} fill="#efe7dc" stroke="#6d2023" stroke-width="${r2(fs / 7)}"/>
+        ${S.type === 'thick' && S.shape === 'rect' ? `<rect x="4.5" y="4.5" width="${L - 9}" height="${W - 9}" fill="none" stroke="#6d2023" stroke-width="${r2(fs / 12)}" stroke-dasharray="${fs / 2} ${fs / 3}"/>` : ''}
+        <line x1="0" y1="${-fs * 1.4}" x2="${L}" y2="${-fs * 1.4}" ${line}/><text x="${L / 2}" y="${-fs * 2}" font-size="${fs}" text-anchor="middle" fill="#4a3b2e">${T('الطول', 'Length')} ${L} ${T('سم', 'cm')}</text>
+        <line x1="${L + fs * 1.4}" y1="0" x2="${L + fs * 1.4}" y2="${W}" ${line}/><text x="${L + fs * 2.3}" y="${W / 2}" font-size="${fs}" text-anchor="middle" fill="#4a3b2e" transform="rotate(-90 ${L + fs * 2.3} ${W / 2})">${T('العرض', 'Width')} ${W} ${T('سم', 'cm')}</text>
+        <text x="${L / 2}" y="${W + fs * 1.9}" font-size="${fs * 0.8}" text-anchor="middle" fill="#8a7b6c">${esc(shapeName())} · ${esc(typeName())}</text>
+      </svg>`;
+    }
+    return {
+      service: 'table',
+      title: () => T('حاسبة أسطح الطاولات', 'Table Top Calculator'),
+      sub: () => T('اختر شكل الطاولة ونوعها ومقاسها، وشوف رسمها ومساحتها، ثم اطلب بنفس المقاسات.', 'Pick the table shape, type and size, see it drawn with its area, then order with the same measurements.'),
+      form() {
+        return `
+          <div class="kc-label">${T('شكل التوب', 'Top shape')}</div>${chips(SHAPES, S.shape, 'data-t-shape')}
+          ${S.shape === 'oval' ? `<p class="kc-hint">${T('البيضاوي: الطول والعرض هم أطول وأعرض نقطة فيه.', 'Oval: length and width are its longest and widest points.')}</p>` : ''}
+          <div class="kc-label">${T('نوع التوب', 'Top type')}</div>${chips(types(), S.type, 'data-t-type')}
+          <div class="kc-label">${T('ألواح الدعم', 'Support boards')}</div>${chips([['wood', 'ألواح خشب', 'Wood boards'], ['marmox', 'مارموكس', 'Marmox']], S.support, 'data-t-support')}
+          ${S.shape === 'round' ? `<p class="kc-hint">${T('الطاولة الدائرية مقاسها 120 سم.', 'The round table is 120 cm.')}</p>` : `
+            <div class="kc-row">${field(T('مقاس التوب', 'Top size'), select('data-t-size', SIZES.map(([l, w], i) => [i, `${l} × ${w} ${T('سم', 'cm')}`]), S.size))}</div>
+            <div class="kc-row">
+              ${field(T('مقاس خاص: الطول (اختياري)', 'Custom length (optional)'), numInput('data-t-l placeholder="190"', S.L || ''))}
+              ${field(T('مقاس خاص: العرض (اختياري)', 'Custom width (optional)'), numInput('data-t-w placeholder="100"', S.W || ''))}
+            </div>`}`;
+      },
+      svg: svgTop,
+      issues() {
+        if (S.shape === 'round') return [];
+        if ((S.L > 0) !== (S.W > 0)) return [T('للمقاس الخاص اكتب الطول والعرض الاثنين.', 'For a custom size, enter both length and width.')];
+        const [L, W] = dims();
+        if (!SIZES.some(([l, w]) => l >= L && w >= W)) return [T('التوب أكبر من أكبر مقاس (280 × 120 سم).', 'The top is bigger than the largest size (280 × 120 cm).')];
+        return [];
+      },
+      sum() {
+        const [L, W] = dims();
+        return [[T('المقاس النهائي', 'Final size'), `${L} × ${W}${S.type === 'thick' ? ' × 4.5' : ''} ${T('سم', 'cm')}`], [T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`]];
+      },
+      note: () => T('السعر يتحدد بعد اختيار الخامة (رخام أو بورسلان).', 'The price is set once the material (marble or porcelain) is chosen.'),
+      text() {
+        const [L, W] = dims();
+        return `مقاس الطاولة: ${shapeName()} · ${typeName()} · دعم ${S.support === 'wood' ? 'ألواح خشب' : 'مارموكس'}\nالمقاس: ${L} × ${W}${S.type === 'thick' ? ' × 4.5' : ''} سم · المساحة ${fmt(area())} م²`;
+      },
+      click(el) {
+        if (el.dataset.tShape) { S.shape = el.dataset.tShape; if (!types().some((t) => t[0] === S.type)) S.type = types()[0][0]; }
+        else if (el.dataset.tType) S.type = el.dataset.tType;
+        else if (el.dataset.tSupport) S.support = el.dataset.tSupport;
+        else return false;
+        return true;
+      },
+      input(el) {
+        if (el.hasAttribute('data-t-l')) S.L = num(el.value);
+        else if (el.hasAttribute('data-t-w')) S.W = num(el.value);
+        else return false;
+        return 'out';
+      },
+      change(el) {
+        if (!el.hasAttribute('data-t-size')) return false;
+        S.size = +el.value; S.L = 0; S.W = 0; return 'all';
+      },
+    };
+  })();
+
+  /* ================= porcelain slab installation ================= */
+  const porcelain = (() => {
+    const SLABS = [[60, 60], [60, 120], [80, 80], [80, 160], [100, 100], [120, 120], [120, 240], [120, 260], [120, 280], [160, 320]];
+    const WASTE = 0.10;   // cutting allowance for the slab count only (the price uses the real area)
+    const S = { slab: '120x240', cw: 0, cl: 0, rooms: [{ L: 4, W: 3 }] };
+    const slabDims = () => (S.slab === 'custom' ? [S.cw, S.cl] : S.slab.split('x').map(Number));
+    const area = () => S.rooms.reduce((a, r) => a + (r.L || 0) * (r.W || 0), 0);
+    const price = () => { const p = Number(SETTINGS.porcelainPrice); return p > 0 ? p : 0; };
+    const slabs = () => { const [w, l] = slabDims(); return w > 0 && l > 0 ? Math.ceil((area() * (1 + WASTE)) / ((w * l) / 10000)) : 0; };
+    function svgRooms() {
+      const [sw, sl] = slabDims(), out = [];
+      const maxL = Math.max(1, ...S.rooms.map((r) => r.L || 0)), gap = 0.6;
+      let y = 0;
+      const fs = Math.max(0.18, maxL / 22);
+      S.rooms.forEach((r, i) => {
+        if (!(r.L > 0 && r.W > 0)) return;
+        out.push(`<rect x="0" y="${y}" width="${r.L}" height="${r.W}" fill="#efe7dc" stroke="#6d2023" stroke-width="${fs / 7}"/>`);
+        if (sw > 0 && sl > 0) {   // slab grid, long side along the room length
+          const a = sl / 100, b = sw / 100;
+          for (let x = a; x < r.L - 0.001; x += a) out.push(`<line x1="${x}" y1="${y}" x2="${x}" y2="${y + r.W}" stroke="#b49f80" stroke-width="${fs / 16}"/>`);
+          for (let yy = b; yy < r.W - 0.001; yy += b) out.push(`<line x1="0" y1="${y + yy}" x2="${r.L}" y2="${y + yy}" stroke="#b49f80" stroke-width="${fs / 16}"/>`);
+        }
+        out.push(`<text x="${r.L / 2}" y="${y + r.W / 2}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" fill="#4a3b2e" font-weight="700">${S.rooms.length > 1 ? T('مساحة', 'Area') + ' ' + (i + 1) + ' · ' : ''}${fmt(r.L)} × ${fmt(r.W)} ${T('م', 'm')}</text>`);
+        y += r.W + gap;
+      });
+      if (!out.length) return '';
+      const pad = fs * 1.2, vw = maxL + pad * 2, vh = y - gap + pad * 2.4;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${vw} ${vh}" font-family="Tajawal,Tahoma,Arial,sans-serif" style="width:100%;height:auto;display:block;max-height:360px" role="img" aria-label="${T('رسم المساحة', 'Area drawing')}">${out.join('')}
+        <text x="${maxL / 2}" y="${y - gap + fs * 1.4}" font-size="${fs * 0.75}" text-anchor="middle" fill="#8a7b6c">${T('الخطوط = ألواح', 'Lines = slabs')} ${sw}×${sl} ${T('سم', 'cm')}</text></svg>`;
+    }
+    return {
+      service: 'porcelain',
+      title: () => T('حاسبة تركيب ألواح البورسلان', 'Porcelain Slab Installation Calculator'),
+      sub: () => T('اختر مقاس اللوح، واكتب طول وعرض المكان بالمتر، وشوف المساحة وعدد الألواح والسعر.', 'Pick the slab size, enter the length and width of the space in metres, and see the area, slab count and price.'),
+      form() {
+        const rooms = S.rooms.map((r, i) => `
+          <div class="kc-cut"><div class="kc-cut__head"><b>${T('المكان', 'Space')}${S.rooms.length > 1 ? ' ' + (i + 1) : ''}</b>
+            ${S.rooms.length > 1 ? `<button type="button" class="kc-x" data-p-rmroom="${i}" aria-label="${T('حذف', 'Remove')}">×</button>` : ''}</div>
+            <div class="kc-cut__grid">
+              ${field(T('الطول (متر)', 'Length (m)'), numInput(`data-p-room="${i}" data-f="L"`, r.L))}
+              ${field(T('العرض (متر)', 'Width (m)'), numInput(`data-p-room="${i}" data-f="W"`, r.W))}
+            </div></div>`).join('');
+        return `
+          <div class="kc-label">${T('مقاس اللوح', 'Slab size')}</div>
+          ${chips([...SLABS.map(([w, l]) => [`${w}x${l}`, `${w} × ${l}`, `${w} × ${l}`]), ['custom', 'مقاس آخر', 'Other size']], S.slab, 'data-p-slab')}
+          ${S.slab === 'custom' ? `<div class="kc-row">
+            ${field(T('عرض اللوح (سم)', 'Slab width (cm)'), numInput('data-p-cw', S.cw))}
+            ${field(T('طول اللوح (سم)', 'Slab length (cm)'), numInput('data-p-cl', S.cl))}</div>` : ''}
+          <div class="kc-label">${T('المكان', 'The space')}</div>${rooms}
+          <button type="button" class="kc-add" data-p-addroom>+ ${T('مساحة ثانية', 'Another area')}</button>`;
+      },
+      svg: svgRooms,
+      issues() {
+        const [w, l] = slabDims(), out = [];
+        if (!(w > 0 && l > 0)) out.push(T('اكتب عرض وطول اللوح.', 'Enter the slab width and length.'));
+        if (!(area() > 0)) out.push(T('اكتب طول وعرض المكان بالمتر.', 'Enter the length and width of the space in metres.'));
+        return out;
+      },
+      sum() {
+        const rows = [[T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`], [T('عدد الألواح تقريباً', 'Slabs (approx.)'), slabs() ? `${slabs()} ${T('لوح', 'slabs')}` : '—']];
+        if (price()) rows.push([T('سعر المتر المربع', 'Price per m²'), `${fmt(price())} ${T('ر.س', 'SAR')}`], [T('الإجمالي التقريبي', 'Estimated total'), `${fmt(area() * price(), 0)} ${T('ر.س', 'SAR')}`]);
+        return rows;
+      },
+      note: () => (price()
+        ? T('سعر التركيب للمتر المربع، والسعر النهائي يتأكد بعد رفع المقاسات في الموقع. عدد الألواح فيه زيادة 10% للقص.', 'Installation price per m²; the final price is confirmed after measuring on site. The slab count includes 10% for cutting.')
+        : T('عدد الألواح فيه زيادة 10% للقص. السعر يتحدد بعد رفع المقاسات في الموقع.', 'The slab count includes 10% for cutting. The price is set after measuring on site.')),
+      text() {
+        const [w, l] = slabDims();
+        const lines = [`تركيب ألواح بورسلان — مقاس اللوح ${w}×${l} سم`];
+        S.rooms.forEach((r, i) => { if (r.L > 0 && r.W > 0) lines.push(`   ${S.rooms.length > 1 ? 'مساحة ' + (i + 1) : 'المكان'}: ${fmt(r.L)} × ${fmt(r.W)} م = ${fmt(r.L * r.W)} م²`); });
+        lines.push(`المساحة الإجمالية: ${fmt(area())} م² · عدد الألواح تقريباً ${slabs()}`);
+        if (price()) lines.push(`سعر المتر ${fmt(price())} ر.س · الإجمالي التقريبي ${fmt(area() * price(), 0)} ر.س`);
+        return lines.join('\n');
+      },
+      click(el) {
+        if (el.dataset.pSlab) S.slab = el.dataset.pSlab;
+        else if (el.hasAttribute('data-p-addroom')) S.rooms.push({ L: 0, W: 0 });
+        else if (el.dataset.pRmroom) S.rooms.splice(+el.dataset.pRmroom, 1);
+        else return false;
+        return true;
+      },
+      input(el) {
+        if (el.dataset.pRoom != null) S.rooms[+el.dataset.pRoom][el.dataset.f] = num(el.value);
+        else if (el.hasAttribute('data-p-cw')) S.cw = num(el.value);
+        else if (el.hasAttribute('data-p-cl')) S.cl = num(el.value);
+        else return false;
+        return 'out';
+      },
+      change: () => false,
+    };
+  })();
+
+  const CALCS = { kitchen, sink, table, porcelain };
+  window.DONE_CALCS = Object.keys(CALCS);
+  let cur = null;
+
+  function renderOut() {
+    $('#kcSvg').innerHTML = cur.svg() || '';
+    $('#kcWarn').innerHTML = cur.issues().map((s) => `<li>${esc(s)}</li>`).join('');
+    $('#kcSum').innerHTML = cur.sum().map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+    $('#kcNote').textContent = cur.note();
+    $('#kcOrder').classList.toggle('is-disabled', cur.issues().length > 0);
+  }
+  function renderAll() {
+    $('#kcTitle').textContent = cur.title();
+    $('#kcSub').textContent = cur.sub();
+    $('#kcForm').innerHTML = cur.form();
+    renderOut();
+  }
+  async function open(id) {
+    cur = CALCS[id]; if (!cur) return;
+    $('#kcOrder').dataset.preselect = cur.service;
+    renderAll();
+    $('#kCalc').hidden = false;
+    document.body.classList.add('no-scroll');
+    $('.kc__card').scrollTop = 0;
+    if (id === 'porcelain' && typeof DoneAPI !== 'undefined' && DoneAPI.getSettings) {   // DoneAPI is a global const, not on window
+      SETTINGS = await DoneAPI.getSettings();
+      if (cur === porcelain && !$('#kCalc').hidden) renderOut();
+    }
+  }
+  function close() { $('#kCalc').hidden = true; document.body.classList.remove('no-scroll'); }
+
+  document.addEventListener('click', (e) => {
+    const opener = e.target.closest('[data-open-calc]');
+    if (opener) {
+      e.preventDefault();
+      const id = opener.dataset.openCalc;
+      // like every other service: the customer registers name + mobile first
+      if (window.doneRequireSignIn) window.doneRequireSignIn(() => open(id)); else open(id);
+      return;
+    }
+    if (!cur || $('#kCalc').hidden) return;
+    if (e.target.closest('[data-close-calc]')) { close(); return; }   // only the × closes it
+    // "Order with these measurements": app.js (which runs first) has reset the form, ticked the service
+    // and opened the request; put the details in the notes.
+    if (e.target.closest('#kcOrder')) {
+      const text = cur.text(); close();
+      const notes = document.getElementById('notes'); if (notes) notes.value = text;
+      return;
+    }
+    const el = e.target.closest('#kcForm button');
+    if (el && cur.click(el)) renderAll();
+  });
+  // typing: update drawing + summary without rebuilding the form (keeps the cursor in place)
+  document.addEventListener('input', (e) => {
+    if (!cur || !e.target.closest || !e.target.closest('#kcForm')) return;
+    if (cur.input(e.target) === 'out') renderOut();
+  });
+  document.addEventListener('change', (e) => {
+    if (!cur || !e.target.closest || !e.target.closest('#kcForm')) return;
+    const r = cur.change(e.target);
+    if (r === 'all') renderAll(); else if (r === 'out') renderOut();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cur && !$('#kCalc').hidden) close(); });
+})();

@@ -141,6 +141,14 @@
             حالياً تُحفظ الطلبات في هذا المتصفح فقط. لاستقبال طلبات العملاء من أجهزتهم يجب ربط الموقع بخادم (Backend) — الكود جاهز لذلك في <code>assets/js/api.js</code>.
           </div>
         </div>
+        <form class="panel" id="pricesForm" novalidate>
+          <h3>أسعار الحاسبات</h3>
+          <p class="muted">يظهر للعميل في حاسبة تركيب ألواح البورسلان. اتركه فاضي إذا ما بدك يظهر سعر.</p>
+          <label class="label" for="pPorcelain">سعر تركيب ألواح البورسلان (ر.س للمتر المربع)</label>
+          <input class="input" id="pPorcelain" type="number" inputmode="decimal" min="0" step="0.5" dir="ltr" placeholder="مثلاً 45">
+          <p class="err" id="pricesMsg"></p>
+          <button class="btn btn--primary" type="submit">حفظ السعر</button>
+        </form>
       </div>
     </section>
   </main>
