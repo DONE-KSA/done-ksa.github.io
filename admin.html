@@ -46,7 +46,7 @@
     <nav class="side__nav">
       <button data-view="requests" class="active"><span data-icon="list"></span>الطلبات<b class="side__count" id="newCount" hidden>0</b></button>
       <button data-view="customers"><span data-icon="phone"></span>العملاء<b class="side__count side__count--muted" id="custCount" hidden>0</b></button>
-      <button data-view="teams"><span data-icon="team"></span>فرق التنفيذ</button>
+      <button data-view="teams"><span data-icon="team"></span>الفريق</button>
       <button data-view="pricing"><span data-icon="ruler"></span>الأسعار والحاسبة</button>
       <button data-view="settings"><span data-icon="shield"></span>الإعدادات</button>
     </nav>
@@ -107,8 +107,8 @@
     <!-- Teams -->
     <section class="view" data-view="teams" hidden>
       <div class="view__head">
-        <p>أضف فرق التنفيذ وتخصصاتها، ثم وزّع الطلبات عليها من صفحة الطلب.</p>
-        <button class="btn btn--primary" id="addTeam"><span data-icon="plus"></span>فريق جديد</button>
+        <p>سجّل كل واحد من الفريق باسمه وجواله وشغلته، وأعطه الطلب من بطاقته أو من صفحة الطلب — والموقع يقترح لك الأنسب.</p>
+        <button class="btn btn--primary" id="addTeam"><span data-icon="plus"></span>إضافة للفريق</button>
       </div>
       <div class="teams" id="teams"></div>
     </section>
@@ -211,22 +211,22 @@
 <div class="modal" id="teamModal" hidden>
   <div class="drawer__backdrop" data-close-team></div>
   <form class="modal__card" id="teamForm" novalidate>
-    <header class="drawer__head"><h3 id="teamModalTitle">فريق جديد</h3><button type="button" class="icon-btn" data-close-team><span data-icon="close"></span></button></header>
+    <header class="drawer__head"><h3 id="teamModalTitle">إضافة للفريق</h3><button type="button" class="icon-btn" data-close-team><span data-icon="close"></span></button></header>
     <div class="modal__body">
       <input type="hidden" id="tId">
-      <label class="label" for="tName">اسم الفريق</label>
-      <input class="input" id="tName" placeholder="مثال: فريق الرخام">
+      <label class="label" for="tName">الاسم</label>
+      <input class="input" id="tName" placeholder="مثال: أبو خالد أو فريق الرخام">
       <div class="row2">
-        <div><label class="label" for="tLead">مسؤول الفريق</label><input class="input" id="tLead"></div>
-        <div><label class="label" for="tPhone">جوال المسؤول</label><input class="input" id="tPhone" dir="ltr" placeholder="+9665XXXXXXXX"></div>
+        <div><label class="label" for="tPhone">رقم الجوال</label><input class="input" id="tPhone" dir="ltr" inputmode="tel" placeholder="05XXXXXXXX"></div>
+        <div><label class="label" for="tLead">شو شغلته</label><input class="input" id="tLead" placeholder="مثال: فني تركيب رخام"></div>
       </div>
-      <span class="label">التخصصات</span>
+      <span class="label">الخدمات اللي بيشتغلها (عشان أقترحه على الطلبات)</span>
       <div class="chips" id="tSkills"></div>
       <p class="err" id="teamErr"></p>
     </div>
     <footer class="modal__foot">
       <button type="button" class="btn btn--ghost danger" id="tDelete" hidden><span data-icon="trash"></span>حذف</button>
-      <button type="submit" class="btn btn--primary">حفظ الفريق</button>
+      <button type="submit" class="btn btn--primary">حفظ</button>
     </footer>
   </form>
 </div>

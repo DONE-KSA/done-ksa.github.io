@@ -81,7 +81,7 @@
   window.addEventListener('storage', (e) => { if (e.key && e.key.startsWith('done.') && DoneAPI.session()) load(); });
 
   /* ================= VIEWS ================= */
-  const TITLES = { requests: 'الطلبات', customers: 'العملاء', teams: 'فرق التنفيذ', pricing: 'الأسعار والحاسبة', settings: 'الإعدادات' };
+  const TITLES = { requests: 'الطلبات', customers: 'العملاء', teams: 'الفريق', pricing: 'الأسعار والحاسبة', settings: 'الإعدادات' };
   function setView(v) {
     $$('.side__nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     $$('.view').forEach((s) => { s.hidden = s.dataset.view !== v; });
@@ -224,6 +224,26 @@
     ].filter(Boolean).join('\n');
   }
 
+  /* who is best for this request: does the services, fewest open jobs, free on that day */
+  // distinctive words of a service name ("تركيب ألواح رخام" → رخام), without the material list in brackets
+  const GENERIC = ['تركيب', 'تفصيل', 'ألواح', 'الواح', 'حسب', 'الطلب', 'قبل', 'التنفيذ', 'رفع', 'جديد'];
+  const svcWords = (id) => { const s = svcById(id); return s ? s.ar.t.split('(')[0].replace(/[+\-–،]/g, ' ').split(/\s+/).filter((w) => w.length >= 3 && !GENERIC.includes(w)) : []; };
+  function rankTeams(r) {
+    const d = r.data, day = r.schedule || d.date;
+    return teams.map((t) => {
+      const skills = t.skills || [];
+      let match = d.services.filter((s) => skills.includes(s)).length;
+      // no services ticked for him: guess from his job text ("فني تركيب رخام" → marble)
+      if (!match && t.lead) match = d.services.filter((s) => svcWords(s).some((w) => t.lead.includes(w))).length;
+      const open = reqs.filter((x) => x.teamId === t.id && x.status < 4 && x.id !== r.id);
+      const busy = !!day && open.some((x) => (x.schedule || x.data.date) === day);
+      const score = match * 10 - open.length * 2 - (busy ? 6 : 0);
+      const why = [match ? 'بيشتغل هالخدمة' : 'مش من تخصصه', open.length ? `عنده ${open.length} طلب جاري` : 'فاضي', busy ? 'عنده موعد بنفس اليوم' : ''].filter(Boolean).join(' · ');
+      return { t, match, open: open.length, busy, score, why };
+    }).sort((a, b) => b.score - a.score);
+  }
+  const teamLabel = (t) => `${t.name}${t.lead ? ' — ' + t.lead : ''}`;
+
   async function loadPhotos(r) {
     const paths = (r.data.photos || []).filter((p) => String(p).includes('/'));
     if (!paths.length) return;
@@ -242,9 +262,8 @@
     setTimeout(() => loadPhotos(r));
     const d = r.data;
     const team = teams.find((t) => t.id === r.teamId);
-    const sorted = [...teams].map((t) => ({ t, score: (t.skills || []).filter((s) => d.services.includes(s)).length }))
-      .sort((a, b) => b.score - a.score);
-    const best = sorted.filter((x) => x.score > 0).map((x) => x.t.name);
+    const sorted = rankTeams(r);
+    const top = sorted[0] && sorted[0].match ? sorted[0] : null;
     const custWa = (text) => `https://wa.me/${digits(d.phone)}?text=${encodeURIComponent(text)}`;
     const svcNames = d.services.map((id) => (svcById(id) || {}).ar?.t).filter(Boolean).join('، ');
     const visit = `${fmtDate(r.schedule || d.date)} — ${SLOT[d.slot] || ''}`;
@@ -283,14 +302,20 @@
       </section>
 
       <section class="dsec">
-        <h4>${svg('team')}توزيع الطلب على فريق</h4>
+        <h4>${svg('team')}مين يروح للعميل</h4>
         ${teams.length ? `
+        ${top ? `<div class="best-pick">
+          <div><small>★ الأنسب لهالطلب</small><b>${esc(top.t.name)}</b>
+            <span>${esc(top.t.lead || '')}${top.t.phone ? ` · <a dir="ltr" href="tel:${esc(top.t.phone)}">${esc(top.t.phone)}</a>` : ''}</span>
+            <em>${esc(top.why)}</em></div>
+          ${top.t.id !== r.teamId ? `<button type="button" class="btn btn--ghost btn--sm" data-pick="${top.t.id}">اختاره</button>` : '<span class="done-badge">محدد</span>'}
+        </div>` : ''}
         <div class="assign">
           <div>
-            <label class="label" for="aTeam">الفريق المنفّذ</label>
+            <label class="label" for="aTeam">من الفريق</label>
             <select class="input" id="aTeam">
-              <option value="">— اختر فريقاً —</option>
-              ${sorted.map(({ t, score }) => `<option value="${t.id}" ${t.id === r.teamId ? 'selected' : ''}>${score ? '★ ' : ''}${esc(t.name)}</option>`).join('')}
+              <option value="">— اختر —</option>
+              ${sorted.map((x) => `<option value="${x.t.id}" ${x.t.id === r.teamId ? 'selected' : ''}>${x.match ? '★ ' : ''}${esc(teamLabel(x.t))}${x.open ? ` (${x.open} جاري)` : ''}</option>`).join('')}
             </select>
           </div>
           <div>
@@ -298,11 +323,11 @@
             <input class="input" type="date" id="aDate" value="${esc(r.schedule || d.date || '')}">
           </div>
         </div>
-        <p class="suggest">${best.length ? '★ مقترح حسب التخصص: ' + esc(best.join('، ')) : 'لا يوجد فريق بتخصص مطابق — يمكنك اختيار أي فريق.'}</p>
+        ${top ? '' : '<p class="suggest">ما في حدا بالفريق شغلته هالخدمة — فيك تختار أي واحد، أو حدد خدماته من صفحة «الفريق».</p>'}
         <div class="assign-actions">
           <button class="btn btn--primary" id="aSave">${svg('check')}حفظ التوزيع</button>
-          ${team && team.phone ? `<a class="btn btn--wa" target="_blank" rel="noopener" href="https://wa.me/${digits(team.phone)}?text=${encodeURIComponent(teamMessage(r, team))}">${svg('phone')}إرسال الطلب للفريق واتساب</a>` : ''}
-        </div>` : `<p class="muted">لا توجد فرق بعد. <button class="btn btn--ghost btn--sm" data-goto-teams>${svg('plus')}أضف فريقاً</button></p>`}
+          ${team && team.phone ? `<a class="btn btn--wa" target="_blank" rel="noopener" href="https://wa.me/${digits(team.phone)}?text=${encodeURIComponent(teamMessage(r, team))}">${svg('phone')}إرسال الطلب لـ${esc(team.name)} واتساب</a>` : ''}
+        </div>` : `<p class="muted">ما في حدا بالفريق بعد. <button class="btn btn--ghost btn--sm" data-goto-teams>${svg('plus')}إضافة للفريق</button></p>`}
       </section>
 
       <section class="dsec">
@@ -373,6 +398,8 @@
       await DoneAPI.updateRequest(r.id, { status: s }, `تغيير الحالة إلى «${STATUSES[s].ar}»`);
       toast('تم تحديث الحالة'); return load();
     }
+    const pick = e.target.closest('[data-pick]');
+    if (pick) { $('#aTeam').value = pick.dataset.pick; $('#aSave').click(); return; }
     if (e.target.closest('#aSave')) {
       const teamId = $('#aTeam').value || null, schedule = $('#aDate').value || null;
       const t = teams.find((x) => x.id === teamId);
@@ -458,18 +485,34 @@
   function renderTeams() {
     const box = $('#teams');
     if (!teams.length) {
-      box.innerHTML = `<div class="empty panel" style="grid-column:1/-1">${svg('team')}<b>لا توجد فرق بعد</b>أضف فرق التنفيذ لتتمكن من توزيع الطلبات عليها.</div>`;
+      box.innerHTML = `<div class="empty panel" style="grid-column:1/-1">${svg('team')}<b>ما في حدا بالفريق بعد</b>اكبس «إضافة للفريق» وسجّل الاسم والجوال والشغلة.</div>`;
       return;
     }
+    // requests nobody has yet — each card offers them, best match for this member first
+    const waiting = reqs.filter((r) => !r.teamId && r.status < 4);
     box.innerHTML = teams.map((t) => {
       const mine = reqs.filter((r) => r.teamId === t.id);
       const active = mine.filter((r) => r.status < 4).length;
+      const offer = waiting.map((r) => ({ r, top: (rankTeams(r)[0] || {}).t === t, m: rankTeams(r).find((x) => x.t === t) }))
+        .sort((a, b) => b.m.score - a.m.score);
+      const give = offer.length ? `
+        <div class="team__give">
+          <select class="input" data-give-sel="${t.id}">
+            <option value="">— أعطيه طلب —</option>
+            ${offer.map(({ r, top, m }) => `<option value="${esc(r.id)}">${top ? '★ ' : m.match ? '• ' : ''}#${esc(r.id)} · ${esc(r.data.name || '')} · ${esc(r.data.services.map((id) => (svcById(id) || {}).ar?.t?.split(' (')[0]).filter(Boolean).join('، '))}</option>`).join('')}
+          </select>
+          <button type="button" class="btn btn--primary btn--sm" data-give="${t.id}">أعطيه</button>
+        </div>
+        <p class="team__hint">★ = هو الأنسب لهالطلب · • = بيشتغل هالخدمة</p>` : '';
       return `
       <article class="team">
         <div class="team__top"><span class="team__av">${esc(t.name.replace(/^فريق\s*/, '').replace(/^ال/, '').charAt(0) || 'ف')}</span>
-          <div><h3>${esc(t.name)}</h3><small>${esc(t.lead || '')}${t.phone ? ` · <span dir="ltr">${esc(t.phone)}</span>` : ''}</small></div></div>
+          <div><h3>${esc(t.name)}</h3>
+            ${t.lead ? `<p class="team__job">${svg('sparkle')}${esc(t.lead)}</p>` : ''}
+            ${t.phone ? `<a class="team__phone" dir="ltr" href="tel:${esc(t.phone)}">${svg('phone')}${esc(t.phone)}</a>` : ''}</div></div>
         <div class="skill-tags">${(t.skills || []).map((id) => { const s = svcById(id); return s ? `<span>${svg(s.icon)}${s.ar.t}</span>` : ''; }).join('')}</div>
         <div class="team__load"><span><b>${active}</b>طلبات جارية</span><span><b>${mine.length - active}</b>منجزة</span></div>
+        ${give}
         <div class="team__actions">
           <button class="btn btn--ghost" data-team-filter="${t.id}">${svg('list')}طلباته</button>
           <button class="btn btn--ghost" data-team-edit="${t.id}">${svg('pen')}تعديل</button>
@@ -478,7 +521,17 @@
     }).join('');
   }
 
-  $('#teams').addEventListener('click', (e) => {
+  $('#teams').addEventListener('click', async (e) => {
+    const gv = e.target.closest('[data-give]');
+    if (gv) {
+      const t = teams.find((x) => x.id === gv.dataset.give), sel = $(`[data-give-sel="${gv.dataset.give}"]`);
+      const r = sel && reqs.find((x) => x.id === sel.value);
+      if (!r) { sel && sel.focus(); return toast('اختر الطلب أول'); }
+      const patch = { teamId: t.id, schedule: r.schedule || r.data.date || null };
+      if (r.status === 0) patch.status = 1;
+      await DoneAPI.updateRequest(r.id, patch, `توزيع على «${t.name}»`);
+      toast(`تم إعطاء الطلب #${r.id} لـ${t.name}`); return load();
+    }
     const ed = e.target.closest('[data-team-edit]');
     if (ed) return openTeam(teams.find((t) => t.id === ed.dataset.teamEdit));
     const f = e.target.closest('[data-team-filter]');
@@ -487,7 +540,7 @@
   $('#addTeam').addEventListener('click', () => openTeam());
 
   function openTeam(t = null) {
-    $('#teamModalTitle').textContent = t ? 'تعديل الفريق' : 'فريق جديد';
+    $('#teamModalTitle').textContent = t ? 'تعديل' : 'إضافة للفريق';
     $('#tId').value = t ? t.id : '';
     $('#tName').value = t ? t.name : '';
     $('#tLead').value = t ? t.lead || '' : '';
@@ -505,13 +558,15 @@
     e.preventDefault();
     const name = $('#tName').value.trim();
     const skills = $$('#tSkills input:checked').map((i) => i.value);
-    if (!name) { $('#teamErr').textContent = 'أدخل اسم الفريق'; return; }
-    if (!skills.length) { $('#teamErr').textContent = 'اختر تخصصاً واحداً على الأقل'; return; }
+    if (!name) { $('#teamErr').textContent = 'اكتب الاسم'; return; }
+    const ph = $('#tPhone').value.replace(/[^\d+]/g, '');
+    if (ph && !/^(\+?966|0)?5\d{8}$/.test(ph)) { $('#teamErr').textContent = 'رقم الجوال مش صحيح — مثال: 0512345678'; return; }
+    if (!skills.length && !$('#tLead').value.trim()) { $('#teamErr').textContent = 'اكتب شغلته أو اختر الخدمات اللي بيشتغلها'; return; }
     await DoneAPI.saveTeam({ id: $('#tId').value || undefined, name, lead: $('#tLead').value.trim(), phone: $('#tPhone').value.trim(), skills });
-    closeTeam(); toast('تم حفظ الفريق'); load();
+    closeTeam(); toast('تم الحفظ'); load();
   });
   $('#tDelete').addEventListener('click', async () => {
-    if (!confirm('حذف هذا الفريق؟ الطلبات الموزعة عليه ستصبح غير موزّعة.')) return;
+    if (!confirm('حذفه من الفريق؟ الطلبات اللي معه بترجع غير موزّعة.')) return;
     await DoneAPI.deleteTeam($('#tId').value); closeTeam(); toast('تم حذف الفريق'); load();
   });
 

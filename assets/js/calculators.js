@@ -50,6 +50,7 @@
         // the cutout sizes come from the admin's price page; the customer only picks one
         const cuts = P.cutouts.map((c, i) => {
           const sizes = PRICING.cutSizes(SALE, c.kind);
+          // admin page: the chips are a shortcut, and the size can also be typed below
           const sizeChips = `<div class="kc-chips">${sizes.map(([w, d], k) => `<button type="button" class="kc-chip ${c.w === w && c.d === d ? 'on' : ''}" data-k-cutsize="${i}:${k}"><span dir="ltr">${w}×${d}</span> ${T('سم', 'cm')}</button>`).join('')}</div>`;
           return `
           <div class="kc-cut"><div class="kc-cut__head"><b>${c.kind === 'gas' ? T('فتحة غاز', 'Hob cutout') : T('فتحة حوض', 'Sink cutout')}</b>
@@ -58,6 +59,7 @@
             <div class="kc-cut__grid">
               ${P.sides.length > 1 ? field(T('على', 'On'), select(`data-k-cut="${i}" data-f="side"`, sideOpts, c.side)) : ''}
               ${field(fromBack(c.side) ? T('المسافة من الجدار الخلفي (سم)', 'From back wall (cm)') : T('المسافة من اليسار (سم)', 'From the left (cm)'), numInput(`data-k-cut="${i}" data-f="from"`, c.from))}
+              ${ADMIN ? field(T('طول الفتحة (سم)', 'Cutout length (cm)'), numInput(`data-k-cut="${i}" data-f="w"`, c.w)) + field(T('عرض الفتحة (سم)', 'Cutout width (cm)'), numInput(`data-k-cut="${i}" data-f="d"`, c.d)) : ''}
             </div></div>`;
         }).join('');
         return `

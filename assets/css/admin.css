@@ -292,3 +292,18 @@ html[dir="rtl"] #logout .ico { transform: scaleX(-1); }
 .pc-card.on .quick__sub { color: var(--gold-2); }
 .pc-card.on .pc-unit { color: var(--ink-soft); }
 .pc-card.on .quick__ico { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #fff; }
+/* team: job + phone on each card, give a request from the card */
+.team__job { display: flex; align-items: center; gap: .3rem; font-size: .86rem; color: var(--ink); margin-top: .15rem; }
+.team__phone { display: inline-flex; align-items: center; gap: .3rem; font-size: .84rem; color: var(--muted); font-family: var(--font-latin); margin-top: .1rem; }
+.team__job .ico, .team__phone .ico { width: 14px; height: 14px; flex: none; }
+.team__give { display: flex; gap: .45rem; }
+.team__give .input { flex: 1; min-width: 0; font-size: .86rem; padding-block: .5rem; }
+.team__hint { font-size: .74rem; color: var(--muted); margin-top: -.35rem; }
+/* request: the best person for it */
+.best-pick { display: flex; align-items: center; gap: .8rem; justify-content: space-between; background: var(--tint); border-radius: 14px; padding: .8rem 1rem; margin-bottom: .8rem; }
+.best-pick > div { display: grid; gap: .1rem; min-width: 0; }
+.best-pick small { font-size: .76rem; color: var(--muted); }
+.best-pick b { font-size: 1rem; }
+.best-pick span { font-size: .84rem; }
+.best-pick em { font-style: normal; font-size: .78rem; color: var(--muted); }
+.best-pick .btn { flex: none; }
