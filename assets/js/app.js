@@ -87,7 +87,7 @@
   const val = (n) => form.elements[n];
 
   // measure (+ design): the service is already known, so the request starts at "location & date"
-  const DIRECT = ['measure', 'design', 'aluminium'];
+  const DIRECT = ['measure', 'design', 'aluminium', 'cabinets'];
   document.addEventListener('change', (e) => {
     if (e.target.id === 'addDesign') {
       const d = form.querySelector('input[name="services"][value="design"]');
@@ -156,7 +156,7 @@
     $$(`.wstep[data-step="${n}"] .err`).forEach((e) => { e.textContent = ''; e.dataset.key = ''; });
 
     if (n === 1 && !getPicked().length) fail('services', 'err.services');
-    if (n === 1 && getPicked().includes('cabinets') && !form.querySelector('input[name="cabinetType"]:checked')) fail('cabinetType', 'err.cabType');
+    if (n === 2 && getPicked().includes('cabinets') && !form.querySelector('input[name="cabinetType"]:checked')) fail('cabinetType', 'err.cabType');
     if (n === 2) {
       if (!val('city').value) fail('city', 'err.city', val('city'));
       if (!val('date').value) fail('date', 'err.date', val('date'));
@@ -521,7 +521,7 @@
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    for (let s = 1; s <= 2; s++) if (!validate(s)) { if (s === 2 && known) { locEdited = true; applyKnown(null); } showStep(s); return; }
+    for (let s = 1; s <= 2; s++) if (!validate(s)) { if (s === 2 && known && !val('city').value) { locEdited = true; applyKnown(null); } showStep(s); return; }
     // name + mobile come from the sign-in; if they're missing, ask for them first, then come back here
     fillContact();
     if (val('name').value.trim().length < 2 || !/^5\d{8}$/.test(DoneAPI.normPhone(val('phone').value))) {

@@ -210,6 +210,11 @@
           <p class="hint" data-i18n="f.servicesHint"></p>
           <div class="svc-pick" id="svcPick"></div>
           <p class="err" data-err="services"></p>
+        </fieldset>
+
+        <!-- step 2: location & date -->
+        <fieldset class="wstep" data-step="2" hidden>
+          <legend data-i18n="step.2"></legend>
           <!-- custom kitchen: its type (shows when that service is ticked) -->
           <div class="field cab-type" id="cabType" hidden>
             <span class="label" data-i18n="f.cabType"></span>
@@ -220,11 +225,6 @@
             </div>
             <p class="err" data-err="cabinetType"></p>
           </div>
-        </fieldset>
-
-        <!-- step 2: location & date -->
-        <fieldset class="wstep" data-step="2" hidden>
-          <legend data-i18n="step.2"></legend>
           <label class="addon" id="designAddon" hidden>
             <input type="checkbox" id="addDesign">
             <span><b data-i18n="f.addDesign"></b><small data-i18n="f.addDesignSub"></small></span>
