@@ -119,7 +119,8 @@
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-open-calc]')) { e.preventDefault(); open(); return; }
     if (!$('#kCalc') || $('#kCalc').hidden) return;
-    if (e.target.closest('[data-close-calc]') || e.target.id === 'kCalc') { close(); return; }
+    // only the × button closes it — a tap beside a field on a phone must not throw the measurements away
+    if (e.target.closest('[data-close-calc]')) { close(); return; }
 
     const sh = e.target.closest('[data-shape]');
     if (sh) { setShape(sh.dataset.shape); return renderAll(); }

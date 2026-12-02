@@ -966,7 +966,9 @@ body.no-scroll { overflow: hidden; }
 .kc-row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
 .kc-row .kc-field { flex: 1 1 140px; }
 .kc-field { display: grid; gap: .25rem; font-size: .82rem; color: var(--ink-soft); }
-.kc-field .input { font-size: .95rem; padding: .55rem .75rem; width: 100%; }
+/* 16px minimum: smaller text makes iPhone zoom into the field when it's tapped, pushing the calculator off screen */
+.kc-field .input { font-size: 16px; padding: .55rem .75rem; width: 100%; }
+.kc { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .kc-sides { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; }
 .kc-inline { display: flex; gap: .35rem; align-items: center; }
 .kc-hint { font-size: .78rem; color: var(--ink-soft); margin: .35rem 0 0; }
