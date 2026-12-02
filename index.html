@@ -23,7 +23,7 @@
   <div class="gate__card" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
     <button type="button" class="icon-btn gate__close" data-close-gate aria-label="Close"><span data-icon="close"></span></button>
     <img src="assets/img/logo.svg" alt="DONE تمّ" class="gate__logo" width="230" height="60">
-    <div class="gate__steps" id="gateSteps"><span class="on">1</span><i></i><span>2</span><i></i><span>3</span><i></i><span>4</span><i></i><span>5</span></div>
+    <div class="gate__steps" id="gateSteps"><span class="on">1</span><i></i><span>2</span><i></i><span>3</span><i></i><span>4</span></div>
     <h2 id="gateTitle" data-i18n="gate.title">ابدأ طلبك</h2>
     <p class="gate__sub" id="gateSub" data-i18n="gate.sub"></p>
     <form id="gateForm" novalidate>
@@ -199,8 +199,6 @@
         <li data-step="1"><i>1</i><span data-i18n="step.1"></span></li>
         <li data-step="2"><i>2</i><span data-i18n="step.2"></span></li>
         <li data-step="3"><i>3</i><span data-i18n="step.3"></span></li>
-        <li data-step="4"><i>4</i><span data-i18n="step.4"></span></li>
-        <li data-step="5"><i>5</i><span data-i18n="step.5"></span></li>
       </ol>
 
       <form id="reqForm" novalidate>
@@ -212,63 +210,9 @@
           <p class="err" data-err="services"></p>
         </fieldset>
 
-        <!-- step 2 -->
+        <!-- step 2: location & date -->
         <fieldset class="wstep" data-step="2" hidden>
           <legend data-i18n="step.2"></legend>
-          <label class="label" data-i18n="f.property"></label>
-          <div class="chips" data-group="property">
-            <label><input type="radio" name="property" value="villa"><span data-i18n="p.villa"></span></label>
-            <label><input type="radio" name="property" value="apartment"><span data-i18n="p.apartment"></span></label>
-            <label><input type="radio" name="property" value="commercial"><span data-i18n="p.commercial"></span></label>
-            <label><input type="radio" name="property" value="other"><span data-i18n="p.other"></span></label>
-          </div>
-          <p class="err" data-err="property"></p>
-
-          <div class="row2">
-            <div class="field">
-              <label class="label" for="area" data-i18n="f.area"></label>
-              <input class="input" id="area" name="area" type="number" min="1" inputmode="numeric" data-i18n-ph="f.areaPh">
-              <label class="check-inline"><input type="checkbox" name="areaUnknown"><span data-i18n="f.areaUnknown"></span></label>
-            </div>
-            <div class="field">
-              <label class="label" for="material" data-i18n="f.material"></label>
-              <select class="input" id="material" name="material">
-                <option value="undecided" data-i18n="m.undecided"></option>
-                <option value="marble" data-i18n="m.marble"></option>
-                <option value="porcelain" data-i18n="m.porcelain"></option>
-                <option value="wood" data-i18n="m.wood"></option>
-                <option value="aluminium" data-i18n="m.aluminium"></option>
-              </select>
-            </div>
-          </div>
-
-          <label class="toggle-card">
-            <input type="checkbox" name="needDesign" checked>
-            <span class="toggle-card__switch"></span>
-            <span><b data-i18n="f.design"></b><small data-i18n="f.designHint"></small></span>
-          </label>
-
-          <div class="row2">
-          <div class="field">
-            <label class="label" for="notes" data-i18n="f.notes"></label>
-            <textarea class="input" id="notes" name="notes" rows="2" data-i18n-ph="f.notesPh"></textarea>
-          </div>
-
-          <div class="field">
-            <span class="label" data-i18n="f.photos"></span>
-            <label class="drop" id="drop">
-              <input type="file" id="photos" accept="image/*" multiple>
-              <span data-icon="upload"></span>
-              <span data-i18n="f.photosHint"></span>
-            </label>
-            <div class="thumbs" id="thumbs"></div>
-          </div>
-          </div>
-        </fieldset>
-
-        <!-- step 3 -->
-        <fieldset class="wstep" data-step="3" hidden>
-          <legend data-i18n="step.3"></legend>
           <div class="row2">
             <div class="field">
               <label class="label" for="city" data-i18n="f.city"></label>
@@ -301,39 +245,28 @@
           </div>
         </fieldset>
 
-        <!-- step 4 -->
-        <fieldset class="wstep" data-step="4" hidden>
-          <legend data-i18n="step.4"></legend>
-          <div class="field">
-            <label class="label" for="name" data-i18n="f.name"></label>
-            <input class="input input--locked" id="name" name="name" autocomplete="name" readonly data-i18n-ph="f.namePh">
-            <p class="err" data-err="name"></p>
-          </div>
-          <div class="row2">
-            <div class="field">
-              <label class="label" for="phone" data-i18n="f.phone"></label>
-              <div class="phone" dir="ltr"><span>🇸🇦 +966</span><input class="input input--locked" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="10" readonly data-i18n-ph="f.phonePh"></div>
-              <p class="err" data-err="phone"></p>
-            </div>
-            <div class="field">
-              <label class="label" for="email" data-i18n="f.email"></label>
-              <input class="input" id="email" name="email" type="email" autocomplete="email" dir="ltr" placeholder="name@example.com">
-            </div>
-          </div>
-          <span class="label" data-i18n="f.contact"></span>
+        <!-- step 3: preferred contact only (name + mobile come from the sign-in) -->
+        <fieldset class="wstep" data-step="3" hidden>
+          <legend data-i18n="f.contact"></legend>
           <div class="chips">
             <label><input type="radio" name="contact" value="whatsapp" checked><span data-i18n="c.whatsapp"></span></label>
             <label><input type="radio" name="contact" value="call"><span data-i18n="c.call"></span></label>
           </div>
-          <label class="check-inline check-inline--block"><input type="checkbox" name="agree"><span data-i18n="f.agree"></span></label>
-          <p class="err" data-err="agree"></p>
         </fieldset>
 
-        <!-- step 5 -->
-        <fieldset class="wstep" data-step="5" hidden>
-          <legend data-i18n="step.5"></legend>
+        <!-- kept hidden: filled from the sign-in / the calculators, still sent with the request -->
+        <div hidden>
+          <input id="name" name="name" readonly>
+          <input id="phone" name="phone" readonly>
+          <input id="email" name="email" type="email">
+          <textarea id="notes" name="notes"></textarea>
+          <input type="checkbox" name="needDesign">
+          <input id="area" name="area" type="number"><input type="checkbox" name="areaUnknown">
+          <select id="material" name="material"><option value="undecided" selected></option></select>
+          <label class="drop" id="drop"><input type="file" id="photos" accept="image/*" multiple></label>
+          <div class="thumbs" id="thumbs"></div>
           <div class="review" id="review"></div>
-        </fieldset>
+        </div>
 
         <div class="wizard__nav">
           <button type="button" class="btn btn--ghost" id="prevBtn" hidden><span data-icon="arrow" class="flip-back"></span><span data-i18n="btn.back"></span></button>

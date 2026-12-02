@@ -9,7 +9,7 @@
 
   const form = $('#reqForm');
   let step = 1;
-  const TOTAL = 5;
+  const TOTAL = 3;   // services → location & date → preferred contact
   let photos = []; // { file, url }
 
   /* ---------- Icons ---------- */
@@ -75,7 +75,6 @@
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     renderServices();
-    if (step === 5) renderReview();
     if (!$('#orders').hidden) renderOrders();
     $$('.err').forEach((e) => { if (e.textContent && e.dataset.key) e.textContent = t(e.dataset.key); });
   }
@@ -95,7 +94,6 @@
     $('#prevBtn').hidden = n === 1;
     $('#nextBtn').hidden = n === TOTAL;
     $('#submitBtn').hidden = n !== TOTAL;
-    if (n === TOTAL) renderReview();
   }
 
   function setErr(key, msgKey) {
@@ -110,16 +108,9 @@
     $$(`.wstep[data-step="${n}"] .err`).forEach((e) => { e.textContent = ''; e.dataset.key = ''; });
 
     if (n === 1 && !getPicked().length) fail('services', 'err.services');
-    if (n === 2 && !form.querySelector('input[name="property"]:checked')) fail('property', 'err.property');
-    if (n === 3) {
+    if (n === 2) {
       if (!val('city').value) fail('city', 'err.city', val('city'));
       if (!val('date').value) fail('date', 'err.date', val('date'));
-    }
-    if (n === 4) {
-      if (val('name').value.trim().length < 2) fail('name', 'err.name', val('name'));
-      const phone = val('phone').value.replace(/\D/g, '').replace(/^0/, '');
-      if (!/^5\d{8}$/.test(phone)) fail('phone', 'err.phone', $('.phone'));
-      if (!val('agree').checked) fail('agree', 'err.agree');
     }
     if (!ok) {
       const first = $(`.wstep[data-step="${n}"] .err:not(:empty)`);
@@ -441,6 +432,12 @@
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     for (let s = 1; s < TOTAL; s++) if (!validate(s)) { showStep(s); return; }
+    // name + mobile come from the sign-in; if they're missing, ask for them first, then come back here
+    fillContact();
+    if (val('name').value.trim().length < 2 || !/^5\d{8}$/.test(DoneAPI.normPhone(val('phone').value))) {
+      showGate(() => { $('#request').hidden = false; document.body.style.overflow = 'hidden'; fillContact(); showStep(TOTAL); }, 'request');
+      return;
+    }
     const sub = form.querySelector('[type="submit"]');
     const subHTML = sub ? sub.innerHTML : '';
     if (sub) {
