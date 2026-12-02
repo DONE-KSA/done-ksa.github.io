@@ -1,8 +1,9 @@
 /* DONE | تمّ — service worker: makes the site installable and usable offline */
-const CACHE = 'done-v7';
+const CACHE = 'done-v8';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './assets/css/style.css', './assets/js/data.js', './assets/js/api.js', './assets/js/app.js',
+  './assets/js/kitchen-plan.js', './assets/js/kitchen-calc.js',
   './assets/img/icon.svg', './assets/img/logo.svg', './assets/img/logo-light.svg', './assets/img/calacatta.svg',
   ...['measure', 'design', 'porcelain', 'sink', 'kitchen', 'table', 'parquet', 'mosaic', 'aluminium'].map((s) => `./assets/img/services/${s}.svg`),
 ];

@@ -420,8 +420,32 @@
   </div>
 </div>
 
+<!-- ============ KITCHEN COUNTERTOP CALCULATOR ============ -->
+<div class="gate kc" id="kCalc" hidden>
+  <div class="gate__card kc__card" role="dialog" aria-modal="true" aria-labelledby="kcTitle">
+    <button type="button" class="icon-btn gate__close" data-close-calc aria-label="Close"><span data-icon="close"></span></button>
+    <h2 id="kcTitle" data-i18n="kc.title">حاسبة أسطح المطابخ</h2>
+    <p class="kc__sub" data-i18n="kc.sub">ارسم سطحك بالمقاسات وشوف الطول المطلوب بالمتر الطولي، ثم اطلب بنفس المقاسات.</p>
+    <div class="kc__grid">
+      <div class="kc__form" id="kcForm"></div>
+      <div class="kc__out">
+        <div class="kc__svg" id="kcSvg"></div>
+        <ul class="kc__warn" id="kcWarn"></ul>
+        <div class="kc__sum">
+          <div><small data-i18n="kc.total">الطول الإجمالي</small><b><span id="kcTotal">0</span> <span data-i18n="kc.lm">متر طولي</span></b></div>
+          <div><small data-i18n="kc.parts">عدد الأضلاع / القطع</small><b id="kcCount">1</b></div>
+        </div>
+        <p class="kc__note" data-i18n="kc.note">السعر يتحدد بعد اختيار الخامة ورفع المقاسات في الموقع.</p>
+        <a href="#request" class="btn btn--primary btn--block" id="kcOrder" data-preselect="kitchen"><span data-i18n="kc.order">اطلب بهذه المقاسات</span><span data-icon="arrow" class="flip"></span></a>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="assets/js/data.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/app.js"></script>
+<script src="assets/js/kitchen-plan.js"></script>
+<script src="assets/js/kitchen-calc.js"></script>
 </body>
 </html>
