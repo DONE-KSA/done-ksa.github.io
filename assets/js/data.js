@@ -50,7 +50,7 @@ const SERVICES = [
   { id: 'measure', icon: 'measure', tone: 'gold',
     ar: { a: 'اطلب رفع المقاسات', t: 'رفع مقاسات الموقع', d: 'رفع مقاسات دقيق بأجهزة ليزر لأي منتج تريد تركيبه، مع مخطط واضح جاهز للتنفيذ.' },
     en: { a: 'Book a site measurement', t: 'Site Measurement', d: 'Precise laser measurements for any product you plan to install, delivered as a clear, ready-to-build plan.' } },
-  { id: 'design', icon: 'design', tone: 'featured',
+  { id: 'design', icon: 'design',
     ar: { a: 'اطلب تصميماً لموقعك', t: 'التصميم قبل التنفيذ', d: 'نصمّم موقعك قبل التركيب لتعتمده، ثم ننفّذ مطابقاً للتصميم تماماً.' },
     en: { a: 'Get a design for your space', t: 'Design Before Build', d: 'We design your space before installation for your approval, then execute it exactly as designed.' } },
   { id: 'sink', icon: 'sink',
