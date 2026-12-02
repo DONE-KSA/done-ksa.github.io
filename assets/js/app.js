@@ -309,6 +309,7 @@
   }
   async function updateCount() {
     const sess = DoneAPI.customerSession();
+    $('#custOut').hidden = !sess;   // "Sign out" shows only while a customer is signed in
     const n = sess ? (await DoneAPI.listCustomerRequests(sess.phone)).length : 0;
     const b = $('[data-orders-count]');
     b.textContent = n; b.hidden = !n;

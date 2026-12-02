@@ -90,6 +90,8 @@ html[dir="rtl"] .flip-back .ico { transform: none; }
 .header__actions { display: flex; align-items: center; gap: .6rem; }
 .lang-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; font-size: .9rem; background: var(--surface); }
 .lang-btn:hover { border-color: var(--fill-solid); }
+.cust-out[hidden] { display: none; }
+.cust-out .ico { width: 17px; height: 17px; }
 .show-sm { display: none; }
 
 /* ---------- Hero ---------- */
