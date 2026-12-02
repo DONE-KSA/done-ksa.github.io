@@ -210,6 +210,16 @@
           <p class="hint" data-i18n="f.servicesHint"></p>
           <div class="svc-pick" id="svcPick"></div>
           <p class="err" data-err="services"></p>
+          <!-- custom kitchen: its type (shows when that service is ticked) -->
+          <div class="field cab-type" id="cabType" hidden>
+            <span class="label" data-i18n="f.cabType"></span>
+            <div class="chips">
+              <label><input type="radio" name="cabinetType" value="aluminium"><span data-i18n="cab.aluminium"></span></label>
+              <label><input type="radio" name="cabinetType" value="aluSheet"><span data-i18n="cab.aluSheet"></span></label>
+              <label><input type="radio" name="cabinetType" value="wood"><span data-i18n="cab.wood"></span></label>
+            </div>
+            <p class="err" data-err="cabinetType"></p>
+          </div>
         </fieldset>
 
         <!-- step 2: location & date -->

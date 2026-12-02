@@ -87,7 +87,7 @@
   const val = (n) => form.elements[n];
 
   // measure (+ design): the service is already known, so the request starts at "location & date"
-  const DIRECT = ['measure', 'design'];
+  const DIRECT = ['measure', 'design', 'aluminium', 'carpet'];
   document.addEventListener('change', (e) => {
     if (e.target.id === 'addDesign') {
       const d = form.querySelector('input[name="services"][value="design"]');
@@ -122,6 +122,7 @@
   function syncPicks() {
     $$('#svcPick label[data-merged]').forEach((l) => { l.hidden = !l.querySelector('input').checked; });
     const d = form.querySelector('input[name="services"][value="design"]');
+    $('#cabType').hidden = !getPicked().includes('cabinets');
     const show = getPicked().some((id) => id === 'measure' || id === 'design');
     $('#designAddon').hidden = !show;
     if (d) $('#addDesign').checked = d.checked;
@@ -155,6 +156,7 @@
     $$(`.wstep[data-step="${n}"] .err`).forEach((e) => { e.textContent = ''; e.dataset.key = ''; });
 
     if (n === 1 && !getPicked().length) fail('services', 'err.services');
+    if (n === 1 && getPicked().includes('cabinets') && !form.querySelector('input[name="cabinetType"]:checked')) fail('cabinetType', 'err.cabType');
     if (n === 2) {
       if (!val('city').value) fail('city', 'err.city', val('city'));
       if (!val('date').value) fail('date', 'err.date', val('date'));
@@ -173,7 +175,8 @@
       property: radio('property'),
       area: val('areaUnknown').checked ? null : (val('area').value || null),
       material: val('material').value,
-      needDesign: val('needDesign').checked,
+      needDesign: val('needDesign').checked || getPicked().includes('design'),
+      cabinetType: getPicked().includes('cabinets') ? radio('cabinetType') : '',
       notes: val('notes').value.trim(),
       photos: photos.map((p) => p.file.name),
       city: val('city').value,
@@ -553,6 +556,7 @@
         `${lang === 'ar' ? 'الاسم' : 'Name'}: ${d.name}`,
         `${lang === 'ar' ? 'الجوال' : 'Mobile'}: ${d.phone}`,
         `${lang === 'ar' ? 'الخدمات' : 'Services'}: ${d.services.map((id) => (SERVICES.find((s) => s.id === id) || {})[lang]?.t).filter(Boolean).join('، ')}`,
+        d.cabinetType ? `${t('f.cabType')}: ${t('cab.' + d.cabinetType)}` : '',
         `${lang === 'ar' ? 'المدينة' : 'City'}: ${CITIES[lang][d.city] || ''}${d.district ? ' — ' + d.district : ''}`,
         `${lang === 'ar' ? 'الموعد المفضل' : 'Preferred date'}: ${d.date} (${t('s.' + d.slot)})`,
         d.notes ? `${lang === 'ar' ? 'ملاحظات' : 'Notes'}: ${d.notes}` : '',
@@ -568,6 +572,7 @@
   form.addEventListener('change', (e) => {
     if (e.target.name === 'services') setErr('services');
     if (e.target.name === 'property') setErr('property');
+    if (e.target.name === 'cabinetType') setErr('cabinetType');
     if (e.target.name === 'agree') setErr('agree');
     if (e.target.name === 'areaUnknown') { val('area').disabled = e.target.checked; if (e.target.checked) val('area').value = ''; }
   });

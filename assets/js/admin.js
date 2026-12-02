@@ -14,6 +14,7 @@
   const svcRoot = (id) => { const s = SERVICES.find((x) => x.id === id); return (s && s.mergedInto) || id; };
   const city = (i) => (i === '' || i == null) ? '—' : CITIES.ar[i] || i;
   const PROPERTY = { villa: 'فيلا', apartment: 'شقة', commercial: 'تجاري', other: 'أخرى' };
+  const CAB_TYPE = { aluminium: 'ألمنيوم', aluSheet: 'ألمنيوم وصاج', wood: 'خشب' };
   const MATERIAL = { marble: 'رخام طبيعي', porcelain: 'بورسلان', wood: 'خشب', aluminium: 'ألمنيوم', undecided: 'لم يقرر' };
   const SLOT = { morning: 'صباحاً 8–12', afternoon: 'ظهراً 12–4', evening: 'مساءً 4–9' };
   const STAT_LABELS = ['جديدة', 'رفع المقاسات', 'التصميم', 'قيد التنفيذ', 'منجزة'];
@@ -221,6 +222,7 @@
       `الموقع: ${[city(d.city), d.district, d.address].filter(Boolean).join('، ')}`,
       `الموعد: ${fmtDate(r.schedule || d.date)} — ${SLOT[d.slot] || ''}`,
       d.area ? `المساحة: ${d.area} م²` : '',
+      d.cabinetType ? `نوع المطبخ: ${CAB_TYPE[d.cabinetType] || d.cabinetType}` : '',
       d.needDesign ? 'مطلوب تصميم قبل التنفيذ' : '',
       d.notes ? `ملاحظات العميل: ${d.notes}` : '',
       team ? `الفريق: ${team.name}` : '',
@@ -359,6 +361,7 @@
           <div><small>المساحة</small><b>${d.area ? d.area + ' م²' : 'غير محددة'}</b></div>
           <div><small>الخامة</small><b>${MATERIAL[d.material] || '—'}</b></div>
           <div><small>تصميم قبل التنفيذ</small><b>${d.needDesign ? 'نعم' : 'لا'}</b></div>
+          ${d.cabinetType ? `<div><small>نوع المطبخ</small><b>${CAB_TYPE[d.cabinetType] || esc(d.cabinetType)}</b></div>` : ''}
           ${d.notes ? `<div class="full"><small>وصف العميل</small><b>${esc(d.notes)}</b></div>` : ''}
           ${d.photos && d.photos.length ? `<div class="full"><small>صور الموقع المرفقة (${d.photos.length})</small>${
             d.photos.some((p) => String(p).includes('/'))
