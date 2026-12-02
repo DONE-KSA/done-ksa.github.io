@@ -384,7 +384,7 @@
       },
       click(el) {
         if (el.dataset.pSlab) S.slab = el.dataset.pSlab;
-        else if (el.hasAttribute('data-p-addroom')) S.rooms.push({ L: 0, W: 0 });
+        else if (el.hasAttribute('data-p-addroom')) S.rooms.push({ L: null, W: null });
         else if (el.dataset.pRmroom) S.rooms.splice(+el.dataset.pRmroom, 1);
         else return false;
         return true;
@@ -438,7 +438,7 @@
 
   /* ================= any other product: one price per unit (m² / linear m / piece) ================= */
   function generic(p) {
-    const S = { rooms: [{ L: 0, W: 0 }], len: 0, qty: 1 };
+    const S = { rooms: [{ L: null, W: null }], len: 0, qty: 1 };
     const unitTxt = () => (EN() ? PRICING.UNIT_EN[p.unit] : PRICING.UNITS[p.unit]);
     const qty = () => (p.unit === 'm2' ? S.rooms.reduce((a, r) => a + (r.L || 0) * (r.W || 0), 0) : p.unit === 'lm' ? S.len : S.qty);
     return {
@@ -461,7 +461,7 @@
       note: () => '',
       text: () => `${p.name}: ${fmt(qty())} ${PRICING.UNITS[p.unit]}`,
       click(el) {
-        if (el.hasAttribute('data-g-add')) S.rooms.push({ L: 0, W: 0 });
+        if (el.hasAttribute('data-g-add')) S.rooms.push({ L: null, W: null });
         else if (el.dataset.gRm) S.rooms.splice(+el.dataset.gRm, 1);
         else return false;
         return true;
@@ -531,7 +531,7 @@
       },
       click(el) {
         if (el.dataset.fType) S.type = el.dataset.fType;
-        else if (el.hasAttribute('data-f-addroom')) S.rooms.push({ L: 0, W: 0 });
+        else if (el.hasAttribute('data-f-addroom')) S.rooms.push({ L: null, W: null });
         else if (el.dataset.fRmroom) S.rooms.splice(+el.dataset.fRmroom, 1);
         else return false;
         return true;
