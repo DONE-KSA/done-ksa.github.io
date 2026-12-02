@@ -854,6 +854,11 @@ html[dir="rtl"] .drawer__panel { animation-name: slideInRtl; }
 .gate__card { width: min(520px, 100%); }
 .gate__close { position: absolute; top: 1rem; inset-inline-end: 1rem; width: 38px; height: 38px; }
 .gate__logo { height: 44px; margin-bottom: 1rem; }
+.gate__welcome { display: flex; align-items: center; gap: .5rem; margin-top: .9rem; padding: .75rem .9rem; border-radius: 14px; background: var(--tint); font-weight: 700; color: var(--ink); }
+.gate__welcome > .ico, .gate__welcome > span:first-child svg { width: 20px; height: 20px; color: #1E8E5A; flex: none; }
+.gate__notme { margin-inline-start: auto; font-size: .82rem; font-weight: 600; color: var(--muted); text-decoration: underline; background: none; border: 0; padding: .2rem; cursor: pointer; }
+.orders__hint { margin: .8rem 0 0; font-size: .9rem; color: var(--ink-soft); }
+.orders__new { width: 100%; margin: .8rem 0 .4rem; justify-content: center; }
 .gate__steps { display: flex; align-items: center; justify-content: center; gap: .3rem; margin-bottom: 1rem; direction: ltr; }
 html[dir="rtl"] .gate__steps { direction: rtl; }
 .gate__steps span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-latin); font-weight: 700; font-size: .82rem; background: var(--tint); color: var(--muted); }

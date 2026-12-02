@@ -96,6 +96,23 @@ const DoneAPI = (() => {
       write(K.registry, reg);
       return { name: n, phone: p };
     },
+    // the device remembers who signed up here (kept after "sign out"), so a returning
+    // customer only types the mobile and presses "Sign in"
+    rememberedPhone() {
+      const reg = read(K.registry, []) || [];
+      const last = reg.slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0))[0];
+      return last ? last.phone : '';
+    },
+    // is this mobile already a customer? → { name } or null (this device first, then their requests)
+    async customerLookup(phone) {
+      const p = this.normPhone(phone);
+      if (!/^5\d{8}$/.test(p)) return null;
+      const known = (read(K.registry, []) || []).find((c) => c.phone === p);
+      if (known && known.name) return { name: known.name };
+      const list = await this.listCustomerRequests(p).catch(() => []);
+      if (list.length) return { name: (list[0].data && list[0].data.name) || '' };
+      return known ? { name: '' } : null;
+    },
     customerSession() { return read(K.customer, null); },
     customerLogout() { try { localStorage.removeItem(K.customer); } catch {} },
     async listCustomerRequests(phone) {

@@ -27,12 +27,15 @@
     <h2 id="gateTitle" data-i18n="gate.title">ابدأ طلبك</h2>
     <p class="gate__sub" id="gateSub" data-i18n="gate.sub"></p>
     <form id="gateForm" novalidate>
-      <label class="label" for="gName" data-i18n="f.name"></label>
-      <div class="input-ico"><span data-icon="team"></span><input class="input" id="gName" autocomplete="name" data-i18n-ph="f.namePh"></div>
-      <p class="err" id="gNameErr"></p>
       <label class="label" for="gPhone" data-i18n="f.phone"></label>
-      <div class="phone" dir="ltr"><span>🇸🇦 +966</span><input class="input" id="gPhone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="10" placeholder="5XXXXXXXX"></div>
+      <div class="phone" dir="ltr"><span>🇸🇦 +966</span><input class="input" id="gPhone" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="10" placeholder="5XXXXXXXX"></div>
       <p class="err" id="gPhoneErr"></p>
+      <div class="gate__welcome" id="gWelcome" hidden><span data-icon="check"></span><span id="gWelcomeTxt"></span><button type="button" class="gate__notme" id="gNotMe" data-i18n="gate.notMe"></button></div>
+      <div id="gNameWrap">
+        <label class="label" for="gName" data-i18n="f.name"></label>
+        <div class="input-ico"><span data-icon="team"></span><input class="input" id="gName" name="name" autocomplete="name" data-i18n-ph="f.namePh"></div>
+        <p class="err" id="gNameErr"></p>
+      </div>
       <button type="submit" class="btn btn--primary btn--lg gate__btn"><span id="gateBtn" data-i18n="gate.btn">متابعة</span><span data-icon="arrow" class="flip"></span></button>
       <p class="gate__note"><span data-icon="shield"></span><span data-i18n="gate.note"></span></p>
     </form>

@@ -207,6 +207,7 @@
   }
 
   /* ---------- Orders ---------- */
+  let afterOrders = null;   // what the customer was opening before signing in (a service / calculator)
   async function renderOrders() {
     const box = $('#ordersList');
     const sess = DoneAPI.customerSession();
@@ -217,7 +218,9 @@
         <span class="cwho__av">${svg('team')}</span>
         <div><b>${esc(sess.name || (list[0] ? list[0].data.name : ''))}</b><small dir="ltr">+966 ${esc(sess.phone)}</small></div>
         <button class="cwho__out" data-cust-logout>${t('login.logout')}</button>
-      </div>`;
+      </div>
+      ${list.some((o) => o.status < 4) ? `<p class="orders__hint">${t('orders.active')}</p>` : ''}
+      <button class="btn btn--primary orders__new" data-orders-new>${svg('plus') || ''}${t(afterOrders ? 'orders.continue' : 'orders.new')}</button>`;
     if (!list.length) {
       box.innerHTML = who + `<div class="empty">${svg('list')}<b>${t('orders.empty')}</b>${t('orders.emptySub')}</div>`;
       return;
@@ -404,7 +407,13 @@
     if (reqLink) { e.preventDefault(); openReq(); }
     if (e.target.closest('[data-close-req]')) closeReq();
     if (e.target.closest('[data-open-orders]')) openOrders();
-    if (e.target.closest('[data-close-orders]')) closeOrders();
+    if (e.target.closest('[data-close-orders]')) { afterOrders = null; closeOrders(); }
+    if (e.target.closest('[data-orders-new]')) {
+      const next = afterOrders; afterOrders = null;
+      closeOrders();
+      if (next) next();
+      else { const g = $('#quickGrid'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }
     if (e.target.closest('[data-cust-logout]')) { DoneAPI.customerLogout(); closeOrders(); updateCount(); resetForm(); }
     if (e.target.closest('[data-close-gate]')) { afterGate = null; hideGate(); }
     if (e.target.closest('[data-lang-toggle]')) toggleLang();
@@ -491,18 +500,41 @@
   /* ---------- Name + mobile: first thing when requesting a service ----------
      The home page is open to everyone. The first time a customer requests a service
      (or opens "My requests") we ask for name + mobile, then continue where they were going. */
-  let afterGate = null;
-  function showGate(next, context = 'request') {
-    afterGate = next || null;
-    closePanels(); closeReq(); closeOrders();
-    const k = context === 'orders' ? { t: 'gate.titleOrders', s: 'gate.subOrders', b: 'gate.btnOrders' } : { t: 'gate.title', s: 'gate.sub', b: 'gate.btn' };
+  let afterGate = null, gateCtx = 'request', gKnown = null, gLookup = 0;
+  // mobile first: a number that signed up before → "Welcome back" + "Sign in" (no name needed)
+  function setGateMode(known) {
+    gKnown = known;
+    const k = gateCtx === 'orders' ? { t: 'gate.titleOrders', s: 'gate.subOrders', b: 'gate.btnOrders' } : { t: 'gate.title', s: 'gate.sub', b: 'gate.btn' };
+    const b = known ? 'gate.login' : k.b;
     $('#gateTitle').dataset.i18n = k.t; $('#gateTitle').textContent = t(k.t);
     $('#gateSub').dataset.i18n = k.s; $('#gateSub').textContent = t(k.s);
-    $('#gateBtn').dataset.i18n = k.b; $('#gateBtn').textContent = t(k.b);
-    $('#gateSteps').hidden = context !== 'request';
+    $('#gateBtn').dataset.i18n = b; $('#gateBtn').textContent = t(b);
+    $('#gateSteps').hidden = gateCtx !== 'request' || !!known;
+    $('#gateSub').hidden = !!known;
+    $('#gNameWrap').hidden = !!known;
+    $('#gWelcome').hidden = !known;
+    if (known) {
+      $('#gWelcomeTxt').textContent = known.name ? `${t('gate.welcome')}، ${known.name}` : t('gate.welcomeNoName');
+      if (known.name) $('#gName').value = known.name;
+      $('#gNameErr').textContent = ''; $('#gName').classList.remove('invalid');
+    }
+  }
+  async function checkGatePhone() {
+    const phone = $('#gPhone').value, my = ++gLookup;
+    if (!/^5\d{8}$/.test(DoneAPI.normPhone(phone))) { if (gKnown) setGateMode(null); return; }
+    const known = await DoneAPI.customerLookup(phone);
+    if (my === gLookup) setGateMode(known);
+  }
+  function showGate(next, context = 'request') {
+    afterGate = next || null;
+    gateCtx = context;
+    closePanels(); closeReq(); closeOrders();
+    if (!$('#gPhone').value) $('#gPhone').value = DoneAPI.rememberedPhone();
+    setGateMode(null);
+    checkGatePhone();
     $('#gate').hidden = false;
     document.body.style.overflow = 'hidden';
-    setTimeout(() => { const n = $('#gName'); if (n && !n.value) n.focus(); }, 50);
+    setTimeout(() => { const n = $('#gPhone'); if (n && !n.value) n.focus(); }, 50);
   }
   function hideGate() {
     $('#gate').hidden = true;
@@ -510,21 +542,34 @@
   }
   $('#gateForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const name = $('#gName').value.trim(), phone = $('#gPhone').value;
+    const phone = $('#gPhone').value;
+    const known = gKnown && /^5\d{8}$/.test(DoneAPI.normPhone(phone)) ? gKnown : null;
+    const name = known ? (known.name || '') : $('#gName').value.trim();
     let ok = true;
     $('#gNameErr').textContent = ''; $('#gPhoneErr').textContent = '';
     $('#gName').classList.remove('invalid'); $('#gPhone').closest('.phone').classList.remove('invalid');
-    if (name.length < 2) { ok = false; $('#gNameErr').textContent = t('gate.errName'); $('#gName').classList.add('invalid'); }
+    if (!known && name.length < 2) { ok = false; $('#gNameErr').textContent = t('gate.errName'); $('#gName').classList.add('invalid'); }
     if (!/^5\d{8}$/.test(DoneAPI.normPhone(phone))) { ok = false; $('#gPhoneErr').textContent = t('err.phone'); $('#gPhone').closest('.phone').classList.add('invalid'); }
     if (!ok) return;
-    await DoneAPI.customerRegister(name, phone);
+    if (name) await DoneAPI.customerRegister(name, phone);
+    else DoneAPI.customerSignIn(phone);
     hideGate();
     fillContact();
     updateCount();
-    const next = afterGate; afterGate = null;
+    const next = afterGate, ctx = gateCtx; afterGate = null;
+    // a returning customer with requests sees them first (follow up), with a button for a new request
+    if (known && ctx !== 'orders') {
+      const list = await DoneAPI.listCustomerRequests(phone).catch(() => []);
+      if (list.length) { afterOrders = next; openOrders(); promptRating(); return; }
+    }
     if (next) next(); else promptRating();
   });
-  $('#gPhone').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/[^\d]/g, ''); });
+  $('#gPhone').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/[^\d]/g, ''); checkGatePhone(); });
+  $('#gNotMe').addEventListener('click', () => {
+    $('#gPhone').value = ''; $('#gName').value = '';
+    setGateMode(null);
+    $('#gPhone').focus();
+  });
 
   function toggleLang() {
     lang = lang === 'ar' ? 'en' : 'ar';
