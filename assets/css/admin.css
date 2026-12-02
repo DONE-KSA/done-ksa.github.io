@@ -258,3 +258,16 @@ html[dir="rtl"] #logout .ico { transform: scaleX(-1); }
 #prSave.pulse { box-shadow: 0 0 0 4px rgba(201, 164, 92, .35); }
 .kc--inline { margin-top: 1rem; }
 .kc--inline h2 { font-size: 1.25rem; margin: 0; }
+/* admin calculator: picture cards to pick the product */
+.pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: .8rem; }
+.pc-card { font: inherit; cursor: pointer; padding: 0; text-align: start; }
+.pc-card .quick__img { height: 84px; }
+.pc-card .quick__body { padding-bottom: 12px; }
+.pc-card .pc-unit { font-size: .72rem; color: var(--ink-soft); }
+.pc-card.on { border-color: var(--gold-2); box-shadow: 0 0 0 3px rgba(201, 164, 92, .45), var(--shadow); }
+.pc-card.on .quick__body { background: var(--fill); }
+.pc-card.on .quick__label, .pc-card.on .quick__sub, .pc-card.on .pc-unit { color: #fff; }
+.pc-card.on .quick__ico { background: #fff; color: var(--gold-2); }
+.pc-ph { display: grid; place-items: center; width: 100%; height: 100%; background: linear-gradient(135deg, var(--gold-soft), #EADBC0); color: var(--gold-2); }
+.pc-ph .ico { width: 34px; height: 34px; }
+@media (max-width: 600px) { .pc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .pc-card .quick__img { height: 70px; } }

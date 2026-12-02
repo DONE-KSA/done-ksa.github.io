@@ -558,7 +558,20 @@
           ${p.custom ? `<button type="button" class="kc-x" data-pr-del="${p.id}" title="حذف المنتج">×</button>` : ''}</summary>
         ${prTable(p)}
       </details>`).join('');
-    $('#pcProducts').innerHTML = PRICING.products(SALEP).map((p) => `<button type="button" class="kc-chip" data-pc="${p.id}">${p.name}</button>`).join('');
+    // calculator picker: one picture card per product (same look as the home page cards)
+    const UNIT_ICON = { m2: 'grid', lm: 'ruler', pc: 'check' };
+    const on = $('#pcProducts .on');
+    $('#pcProducts').innerHTML = PRICING.products(SALEP).map((p) => {
+      const s = SERVICES.find((x) => x.id === p.id), i = p.name.indexOf('(');
+      const name = i > 0 ? `${p.name.slice(0, i).trim()}<small class="quick__sub">${p.name.slice(i)}</small>` : p.name;
+      const img = s ? `<img src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" loading="lazy">` : `<span class="pc-ph">${svg(UNIT_ICON[p.unit] || 'grid')}</span>`;
+      return `<button type="button" class="quick__item pc-card" data-pc="${p.id}">
+        <span class="quick__img">${img}</span>
+        <span class="quick__body"><span class="quick__ico">${svg(s ? s.icon : UNIT_ICON[p.unit] || 'grid')}</span>
+          <span class="quick__label">${name}</span><small class="pc-unit">${p.kind === 'sink' ? 'لكل مغسلة' : p.kind === 'table' ? 'لكل طاولة' : 'لكل ' + PRICING.UNITS[p.unit]}</small></span>
+      </button>`;
+    }).join('');
+    if (on) { const b = $(`#pcProducts [data-pc="${on.dataset.pc}"]`); if (b) b.classList.add('on'); }
   }
   async function loadPricing() {
     if (prLoaded) return;
@@ -582,7 +595,8 @@
       document.querySelectorAll('[data-ppane]').forEach((p) => { p.hidden = p.dataset.ppane !== tab.dataset.ptab; });
       if (tab.dataset.ptab === 'calc') { window.DoneCalc.setPrices(SALEP, COSTP); const on = $('#pcProducts .on'); showCalc(on ? on.dataset.pc : 'kitchen'); }
     }
-    const pc = e.target.closest('[data-pc]'); if (pc) showCalc(pc.dataset.pc);
+    const pc = e.target.closest('[data-pc]');
+    if (pc) { showCalc(pc.dataset.pc); $('.kc--inline').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     const st = e.target.closest('[data-pr-sink]'); if (st) { prTab.sink = +st.dataset.prSink; renderPricing(); }
     const tt = e.target.closest('[data-pr-table]'); if (tt) { prTab.table = tt.dataset.prTable; renderPricing(); }
     const del = e.target.closest('[data-pr-del]');
