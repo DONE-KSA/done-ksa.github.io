@@ -103,6 +103,22 @@ const DoneAPI = (() => {
       const last = reg.slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0))[0];
       return last ? last.phone : '';
     },
+    // location + preferred contact from the customer's last request, so a repeat request skips them
+    rememberDetails(phone, d) {
+      const p = this.normPhone(phone);
+      if (!p || !d || !d.city) return;
+      const details = { city: d.city, district: d.district || '', address: d.address || '', contact: d.contact || 'whatsapp' };
+      const reg = read(K.registry, []) || [];
+      const i = reg.findIndex((c) => c.phone === p);
+      if (i > -1) reg[i] = { ...reg[i], details, lastSeen: Date.now() };
+      else reg.push({ phone: p, name: d.name || '', at: Date.now(), lastSeen: Date.now(), details });
+      write(K.registry, reg);
+    },
+    savedDetails(phone) {
+      const p = this.normPhone(phone);
+      const c = (read(K.registry, []) || []).find((x) => x.phone === p);
+      return (c && c.details && c.details.city) ? c.details : null;
+    },
     // is this mobile already a customer? → { name } or null (this device first, then their requests)
     async customerLookup(phone) {
       const p = this.normPhone(phone);

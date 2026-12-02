@@ -75,6 +75,7 @@
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     renderServices();
+    if (known) applyKnown(known);
     if (!$('#orders').hidden) renderOrders();
     $$('.err').forEach((e) => { if (e.textContent && e.dataset.key) e.textContent = t(e.dataset.key); });
   }
@@ -86,20 +87,40 @@
   // measure / design: the service is already known, so the request starts at "location & date"
   const DIRECT = ['measure', 'design'];
   let firstStep = 1;
+  // a returning customer (same mobile) keeps the location + contact method of the last request:
+  // step 2 shows only the date, and step 3 (contact) is skipped
+  let lastStep = TOTAL, known = null, locEdited = false;
+  function applyKnown(d) {
+    known = (d && d.city && !locEdited) ? d : null;
+    if (known) {
+      val('city').value = known.city;
+      val('district').value = known.district || '';
+      val('address').value = known.address || '';
+      const r = form.querySelector(`input[name="contact"][value="${known.contact}"]`);
+      if (r) r.checked = true;
+      $('#locKnownTxt').textContent = [CITIES[lang][known.city], known.district, known.address].filter(Boolean).join('، ') +
+        ' · ' + t('c.' + (known.contact || 'whatsapp'));
+    }
+    $('#locKnown').hidden = !known;
+    $('#locFields').hidden = !!known;
+    lastStep = known ? 2 : TOTAL;
+    showStep(step || firstStep);
+  }
+  const sessDetails = () => { const s = DoneAPI.customerSession(); return s ? DoneAPI.savedDetails(s.phone) : null; };
   function showStep(n) {
-    n = Math.max(n, firstStep);
+    n = Math.min(Math.max(n, firstStep), lastStep);
     step = n;
     $$('.wstep').forEach((f) => { f.hidden = +f.dataset.step !== n; });
     $$('#wizProgress li').forEach((li) => {
       const s = +li.dataset.step;
-      li.hidden = s < firstStep;
+      li.hidden = s < firstStep || s > lastStep;
       li.querySelector('i').textContent = s - firstStep + 1;
       li.classList.toggle('active', s === n);
       li.classList.toggle('done', s < n);
     });
     $('#prevBtn').hidden = n === firstStep;
-    $('#nextBtn').hidden = n === TOTAL;
-    $('#submitBtn').hidden = n !== TOTAL;
+    $('#nextBtn').hidden = n === lastStep;
+    $('#submitBtn').hidden = n !== lastStep;
   }
 
   function setErr(key, msgKey) {
@@ -182,6 +203,7 @@
   }
   function resetForm() {
     firstStep = 1;
+    locEdited = false;
     form.reset();
     fillContact();
     photos.forEach((p) => URL.revokeObjectURL(p.url));
@@ -190,6 +212,8 @@
     $('#success').hidden = true;
     form.hidden = false;
     $('#wizProgress').hidden = false;
+    step = 1;
+    applyKnown(sessDetails());
     showStep(1);
   }
 
@@ -344,9 +368,17 @@
     $('#request').hidden = false;
     document.body.style.overflow = 'hidden';
     $('.req-modal__card').scrollTop = 0;
-    if (!val('email').value) {
-      const last = (await DoneAPI.listCustomerRequests(sess.phone).catch(() => []))[0];
-      if (last && last.data.email && !val('email').value) val('email').value = last.data.email;
+    if (!known && !locEdited) applyKnown(DoneAPI.savedDetails(sess.phone));
+    if (!val('email').value || !known) {
+      const list = await DoneAPI.listCustomerRequests(sess.phone).catch(() => []);
+      const last = list.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+      if (!last) return;
+      if (last.data.email && !val('email').value) val('email').value = last.data.email;
+      // same mobile on a new device: take the location + contact from their last request
+      if (!known && !locEdited && last.data.city && !$('#request').hidden && step < 3) {
+        DoneAPI.rememberDetails(sess.phone, last.data);
+        applyKnown(DoneAPI.savedDetails(sess.phone));
+      }
     }
   }
   // Other pages/tools (the kitchen calculator) use the same rule: name + mobile first, then continue
@@ -438,14 +470,16 @@
     if (validate(step)) { showStep(step + 1); reqTop(); }
   });
   $('#prevBtn').addEventListener('click', () => showStep(step - 1));
+  // "Change": show the location fields again and bring back the contact step
+  $('#locEdit').addEventListener('click', () => { locEdited = true; applyKnown(null); });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    for (let s = 1; s < TOTAL; s++) if (!validate(s)) { showStep(s); return; }
+    for (let s = 1; s <= 2; s++) if (!validate(s)) { if (s === 2 && known) { locEdited = true; applyKnown(null); } showStep(s); return; }
     // name + mobile come from the sign-in; if they're missing, ask for them first, then come back here
     fillContact();
     if (val('name').value.trim().length < 2 || !/^5\d{8}$/.test(DoneAPI.normPhone(val('phone').value))) {
-      showGate(() => { $('#request').hidden = false; document.body.style.overflow = 'hidden'; fillContact(); showStep(TOTAL); }, 'request');
+      showGate(() => { $('#request').hidden = false; document.body.style.overflow = 'hidden'; fillContact(); showStep(lastStep); }, 'request');
       return;
     }
     const sub = form.querySelector('[type="submit"]');
@@ -462,6 +496,7 @@
       return;
     } finally { if (sub) { sub.disabled = false; sub.innerHTML = subHTML; } }
     DoneAPI.customerSignIn(req.data.phone); // the customer is now "signed in" on this device
+    DoneAPI.rememberDetails(req.data.phone, req.data); // next request skips location + contact
     form.hidden = true;
     $('#wizProgress').hidden = true;
     $('#successId').textContent = '#' + req.id;

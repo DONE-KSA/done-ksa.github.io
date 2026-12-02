@@ -214,6 +214,12 @@
         <!-- step 2: location & date -->
         <fieldset class="wstep" data-step="2" hidden>
           <legend data-i18n="step.2"></legend>
+          <div class="loc-known" id="locKnown" hidden>
+            <span data-icon="pin"></span>
+            <div><b data-i18n="f.savedLoc"></b><p id="locKnownTxt"></p></div>
+            <button type="button" id="locEdit" data-i18n="btn.change"></button>
+          </div>
+          <div id="locFields">
           <div class="row2">
             <div class="field">
               <label class="label" for="city" data-i18n="f.city"></label>
@@ -228,6 +234,7 @@
           <div class="field">
             <label class="label" for="address" data-i18n="f.address"></label>
             <div class="input-ico"><span data-icon="pin"></span><input class="input" id="address" name="address" data-i18n-ph="f.addressPh"></div>
+          </div>
           </div>
           <div class="row2">
             <div class="field">
