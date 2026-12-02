@@ -11,6 +11,10 @@ const ICONS = {
   mosaic: '<path d="M3 3h4v4H3zM9 3h4v4H9zM15 3h6v4h-6zM3 9h6v4H3zM11 9h4v4h-4zM17 9h4v4h-4z"/><path d="M2 17.5c1.7 0 1.7 1.5 3.3 1.5s1.7-1.5 3.4-1.5 1.7 1.5 3.3 1.5 1.7-1.5 3.3-1.5 1.7 1.5 3.4 1.5 1.6-1.5 3.3-1.5"/>',
   design: '<path d="M12 2.5l8.5 4.75v9.5L12 21.5 3.5 16.75v-9.5z"/><path d="M12 12l8.5-4.75M12 12 3.5 7.25M12 12v9.5"/>',
   aluminium: '<rect x="4" y="2.5" width="16" height="19" rx="1.5"/><path d="M12 2.5v19M4 12h16M10 9.5v3M14 9.5v3"/>',
+  cabinets: '<rect x="3" y="3" width="18" height="6.5" rx="1"/><path d="M12 3v6.5M10 6.5h.01M14 6.5h.01"/><rect x="3" y="13" width="18" height="8" rx="1"/><path d="M3 15.5h18M12 15.5V21M10 18.2h.01M14 18.2h.01"/>',
+  marble: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9.5c2.5.8 4-1.8 6.8-1s3 3.6 6 2.6 3.6-1.8 5.2-1.3M7.5 21c.8-2.6 2.6-3.8 4.6-4.3s3-1.8 3.9-4"/>',
+  carpet: '<circle cx="7" cy="12" r="4"/><circle cx="7" cy="12" r="1.4"/><path d="M7 8h10.5A3.5 3.5 0 0 1 21 11.5V16H7"/><path d="M11 16v4M15 16v4M19 16v4"/>',
+  grass: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M6.5 21v-4.5M9.5 21v-7M12.5 21v-9M15.5 21v-6M18 21v-8"/><path d="M6 9.5c1.4-1.2 3-1.2 4.4 0M13 7.5c1.4-1.2 3-1.2 4.4 0"/>',
   // UI
   check: '<path d="M4.5 12.5l5 5L19.5 7"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -49,27 +53,30 @@ const SERVICES = [
   { id: 'design', icon: 'design', tone: 'featured',
     ar: { a: 'اطلب تصميماً لموقعك', t: 'التصميم قبل التنفيذ', d: 'نصمّم موقعك قبل التركيب لتعتمده، ثم ننفّذ مطابقاً للتصميم تماماً.' },
     en: { a: 'Get a design for your space', t: 'Design Before Build', d: 'We design your space before installation for your approval, then execute it exactly as designed.' } },
-  { id: 'porcelain', icon: 'porcelain',
-    ar: { a: 'اطلب تركيب بورسلان', t: 'تركيب بورسلان', d: 'تركيب أرضيات وجدران بورسلان بمستويات دقيقة وفواصل منتظمة وتشطيب نظيف.' },
-    en: { a: 'Book porcelain installation', t: 'Porcelain Installation', d: 'Floor and wall porcelain laid level, with even joints and a clean finish.' } },
   { id: 'sink', icon: 'sink',
-    ar: { a: 'اطلب تفصيل مغسلة', t: 'مغاسل رخام وبورسلان', d: 'تفصيل وتركيب مغاسل حسب المقاس والتصميم، من الرخام الطبيعي أو البورسلان.' },
-    en: { a: 'Order a custom sink', t: 'Marble & Porcelain Sinks', d: 'Custom-made vanities and sinks in natural marble or porcelain, cut to size and installed.' } },
+    ar: { a: 'اطلب تفصيل مغسلة', t: 'تفصيل مغاسل (رخام - بورسلان)', n: 'مع ألواح الفوم أو المارموكس لدعم قوة المغسلة', d: 'تفصيل مغاسل من الرخام أو البورسلان، مع ألواح الفوم أو المارموكس لدعم قوة المغسلة.' },
+    en: { a: 'Order a custom sink', t: 'Custom Sinks (Marble - Porcelain)', n: 'With foam or Marmox boards to reinforce the sink', d: 'Custom marble or porcelain sinks, backed with foam or Marmox boards to reinforce the sink.' } },
   { id: 'kitchen', icon: 'kitchen',
-    ar: { a: 'اطلب سطح مطبخ', t: 'أسطح مطابخ', d: 'تفصيل وتركيب أسطح مطابخ من الرخام والبورسلان مع فتحات المغسلة والموقد.' },
-    en: { a: 'Order a kitchen countertop', t: 'Kitchen Countertops', d: 'Marble and porcelain countertops cut for sink and hob, fabricated and fitted.' } },
+    ar: { a: 'اطلب سطح مطبخ', t: 'تفصيل أسطح مطابخ + جزيرة (رخام - بورسلان)', n: 'مع ألواح الفوم أو المارموكس لدعم قوة السطح', d: 'تفصيل أسطح مطابخ وجزر من الرخام أو البورسلان، مع ألواح الفوم أو المارموكس لدعم قوة السطح.' },
+    en: { a: 'Order a kitchen countertop', t: 'Kitchen Countertops + Island (Marble - Porcelain)', n: 'With foam or Marmox boards to reinforce the top', d: 'Marble or porcelain kitchen countertops and islands, backed with foam or Marmox boards to reinforce the top.' } },
   { id: 'table', icon: 'table',
-    ar: { a: 'اطلب تفصيل طاولة', t: 'طاولات رخام وبورسلان', d: 'تفصيل طاولات طعام وقهوة ومكاتب بأحجام وحواف وتشطيبات حسب ذوقك.' },
-    en: { a: 'Order a custom table', t: 'Marble & Porcelain Tables', d: 'Dining, coffee and desk tables made to your size, edge profile and finish.' } },
-  { id: 'parquet', icon: 'parquet',
-    ar: { a: 'اطلب تركيب باركيه', t: 'تركيب باركيه خشب', d: 'تركيب باركيه خشبي بأنماط متعددة مع تجهيز الأرضية والوزرات.' },
-    en: { a: 'Book parquet installation', t: 'Wood Parquet', d: 'Wood parquet in multiple patterns, including subfloor prep and skirting.' } },
-  { id: 'mosaic', icon: 'mosaic',
-    ar: { a: 'اطلب موزاييك أو مسبح', t: 'موزاييك ديكورات ومسابح', d: 'تفصيل وتركيب موزاييك للديكورات الداخلية وتكسيات المسابح بإتقان.' },
-    en: { a: 'Order mosaic or pool work', t: 'Mosaic Décor & Pools', d: 'Decorative mosaic features and swimming pool cladding, cut and installed.' } },
-  { id: 'aluminium', icon: 'aluminium',
-    ar: { a: 'اطلب نوافذ وأبواب ألمنيوم', t: 'نوافذ وأبواب ألمنيوم', d: 'تفصيل وتركيب نوافذ وأبواب ألمنيوم بقطاعات وألوان وزجاج حسب الطلب.' },
-    en: { a: 'Order aluminium windows & doors', t: 'Aluminium Windows & Doors', d: 'Custom aluminium windows and doors in your choice of profile, colour and glazing.' } },
+    ar: { a: 'اطلب سطح طاولة', t: 'أسطح طاولات (رخام - بورسلان)', n: 'مع ألواح خشب أو المارموكس لدعم قوة السطح', d: 'تفصيل أسطح طاولات من الرخام أو البورسلان، مع ألواح خشب أو المارموكس لدعم قوة السطح.' },
+    en: { a: 'Order a table top', t: 'Table Tops (Marble - Porcelain)', n: 'With wood or Marmox boards to reinforce the top', d: 'Marble or porcelain table tops, backed with wood or Marmox boards to reinforce the top.' } },
+  { id: 'cabinets', icon: 'cabinets',
+    ar: { a: 'اطلب تفصيل مطبخ', t: 'تفصيل مطابخ (ألمنيوم - ألمنيوم مع صاج - خشب)', d: 'تفصيل وتركيب مطابخ من الألمنيوم، أو الألمنيوم مع الصاج، أو الخشب، حسب المقاس والتصميم.' },
+    en: { a: 'Order a custom kitchen', t: 'Custom Kitchens (Aluminium - Aluminium & Sheet Metal - Wood)', d: 'Kitchens made and fitted in aluminium, aluminium with sheet metal, or wood, to your size and design.' } },
+  { id: 'porcelain', icon: 'porcelain',
+    ar: { a: 'اطلب تركيب ألواح بورسلان', t: 'تركيب ألواح بورسلان', d: 'تركيب ألواح بورسلان للأرضيات والجدران بمستويات دقيقة وفواصل منتظمة وتشطيب نظيف.' },
+    en: { a: 'Book porcelain slab installation', t: 'Porcelain Slab Installation', d: 'Porcelain slabs for floors and walls, laid level with even joints and a clean finish.' } },
+  { id: 'marble', icon: 'marble',
+    ar: { a: 'اطلب تركيب ألواح رخام', t: 'تركيب ألواح رخام', d: 'تركيب ألواح الرخام للأرضيات والجدران بمستويات دقيقة وتشطيب نظيف.' },
+    en: { a: 'Book marble slab installation', t: 'Marble Slab Installation', d: 'Marble slabs for floors and walls, laid level with a clean finish.' } },
+  { id: 'carpet', icon: 'carpet',
+    ar: { a: 'اطلب تركيب موكيت أو أرضيات', t: 'تركيب موكيت وأرضيات داخلية', d: 'تركيب موكيت وأرضيات داخلية مع تجهيز الأرضية والوزرات.' },
+    en: { a: 'Book carpet or flooring installation', t: 'Carpet & Indoor Flooring', d: 'Carpet and indoor flooring, including floor preparation and skirting.' } },
+  { id: 'grass', icon: 'grass',
+    ar: { a: 'اطلب تركيب عشب جداري', t: 'تركيب عشب جداري للحدائق', d: 'تركيب عشب جداري للحدائق والأسوار والجلسات الخارجية.' },
+    en: { a: 'Book green wall installation', t: 'Green Wall Grass for Gardens', d: 'Green wall grass for gardens, fences and outdoor seating areas.' } },
 ];
 
 // Photo per service — free photos from Unsplash (Unsplash License: free for commercial use, no attribution needed).
@@ -85,10 +92,16 @@ const PHOTOS = {
   parquet:   'https://images.unsplash.com/photo-1761053133165-0f3acdaf1770', // herringbone wood parquet
   mosaic:    'https://images.unsplash.com/photo-1623675779731-0dbca9380cc4', // pool edge with mosaic tiles
   aluminium: 'https://images.unsplash.com/photo-1758998256408-ab2c9fbec19b', // aluminium folding glass doors
+  cabinets:  'https://images.unsplash.com/photo-1600489000022-c2086d79f9d4', // kitchen with grey cabinets
+  marble:    'https://images.unsplash.com/photo-1786673211682-3653b8a424e5', // polished marble slab, grey and gold veins
+  carpet:    'https://images.unsplash.com/photo-1789352844477-7a8885ffeb17', // room with fitted carpet
+  grass:     'https://images.unsplash.com/photo-1774440602181-a8f2d598c04f', // vertical green wall
 };
+// New services reuse the closest existing drawing as their offline fallback
+const FALLBACK_SVG = { cabinets: 'kitchen', marble: 'porcelain', carpet: 'parquet', grass: 'mosaic' };
 const photoUrl = (u, w = 640) => (u.startsWith('http') ? `${u}?w=${w}&q=72&auto=format&fit=crop` : u);
 SERVICES.forEach((s) => {
-  s.fallback = `assets/img/services/${s.id}.svg`;            // drawing, used if the photo can't load
+  s.fallback = `assets/img/services/${FALLBACK_SVG[s.id] || s.id}.svg`; // drawing, used if the photo can't load
   s.img = s.img || (PHOTOS[s.id] ? photoUrl(PHOTOS[s.id]) : s.fallback);
 });
 
@@ -120,7 +133,7 @@ const I18N = {
     'cta.request': 'اطلب خدمة', 'cta.explore': 'استكشف الخدمات', 'lang': 'EN',
     'hero.badge': 'منصة خدمات التشطيب والتركيب',
     'hero.t1': 'من المقاس…', 'hero.t2': 'إلى', 'hero.t3': 'تمّ.',
-    'hero.sub': 'اطلب رفع المقاسات، شاهد تصميم موقعك قبل التنفيذ، ودع فريقنا يركّب الرخام والبورسلان والباركيه والموزاييك والألمنيوم — مطابقاً للتصميم تماماً.',
+    'hero.sub': 'اطلب رفع المقاسات، شاهد تصميم موقعك قبل التنفيذ، ودع فريقنا يفصّل ويركّب المغاسل والأسطح والمطابخ وألواح الرخام والبورسلان — مطابقاً للتصميم تماماً.',
     'hero.p1': 'تنفيذ مطابق للتصميم', 'hero.p2': 'مواعيد ملتزمة', 'hero.p3': 'تتبّع طلبك خطوة بخطوة',
     'card.order': 'طلب', 'card.status': 'قيد التنفيذ', 'card.service': 'سطح مطبخ رخام + مغسلة',
     'services.kicker': 'خدماتنا', 'services.title': 'كل ما يحتاجه موقعك، في طلب واحد',
@@ -138,7 +151,7 @@ const I18N = {
     'how.s5': 'تمّ', 'how.s5d': 'نسلّمك الموقع نظيفاً وجاهزاً.',
     'why.kicker': 'لماذا تمّ', 'why.title': 'جودة تراها في التفاصيل',
     'why.f1': 'مطابقة للتصميم', 'why.f1d': 'ما تعتمده في التصميم هو ما تستلمه في الواقع.',
-    'why.f2': 'فنيون متخصصون', 'why.f2d': 'لكل خامة فريقها: رخام، بورسلان، خشب، موزاييك، ألمنيوم.',
+    'why.f2': 'فنيون متخصصون', 'why.f2d': 'لكل خامة فريقها: رخام، بورسلان، مطابخ، أرضيات، عشب جداري.',
     'why.f3': 'التزام بالمواعيد', 'why.f3d': 'جدول واضح لكل مرحلة من القياس حتى التسليم.',
     'why.f4': 'متابعة لحظية', 'why.f4d': 'تابع حالة طلبك من صفحة «طلباتي» في أي وقت.',
     'req.kicker': 'طلب خدمة', 'req.title': 'ابدأ طلبك في دقيقتين',
@@ -196,7 +209,7 @@ const I18N = {
     'cta.request': 'Request a service', 'cta.explore': 'Explore services', 'lang': 'ع',
     'hero.badge': 'Finishing & installation services platform',
     'hero.t1': 'From measure…', 'hero.t2': 'to', 'hero.t3': 'DONE.',
-    'hero.sub': 'Book a site measurement, see your space designed before work begins, and let our team install marble, porcelain, parquet, mosaic and aluminium — exactly as designed.',
+    'hero.sub': 'Book a site measurement, see your space designed before work begins, and let our team make and install sinks, countertops, kitchens and marble or porcelain slabs — exactly as designed.',
     'hero.p1': 'Built exactly as designed', 'hero.p2': 'On-time scheduling', 'hero.p3': 'Track every step',
     'card.order': 'Request', 'card.status': 'In progress', 'card.service': 'Marble countertop + sink',
     'services.kicker': 'Our services', 'services.title': 'Everything your space needs, in one request',
@@ -214,7 +227,7 @@ const I18N = {
     'how.s5': 'DONE', 'how.s5d': 'Your space is handed over clean and ready.',
     'why.kicker': 'Why DONE', 'why.title': 'Quality you can see in the details',
     'why.f1': 'Design-true results', 'why.f1d': 'What you approve on screen is what you get on site.',
-    'why.f2': 'Specialist crews', 'why.f2d': 'A dedicated team per material: marble, porcelain, wood, mosaic, aluminium.',
+    'why.f2': 'Specialist crews', 'why.f2d': 'A dedicated team per material: marble, porcelain, kitchens, flooring, green walls.',
     'why.f3': 'Reliable timing', 'why.f3d': 'A clear schedule for every stage, from measuring to handover.',
     'why.f4': 'Live tracking', 'why.f4d': 'Follow your request status anytime from “My requests”.',
     'req.kicker': 'Request a service', 'req.title': 'Start your request in two minutes',

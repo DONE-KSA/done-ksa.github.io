@@ -49,6 +49,7 @@
         <span class="quick__body">
           <span class="quick__ico">${svg(s.icon)}</span>
           <span class="quick__label">${s[lang].t}</span>
+          ${s[lang].n ? `<span class="quick__note">${s[lang].n}</span>` : ''}
           <span class="quick__chev" aria-hidden="true">${svg('arrow')}</span>
         </span>
       </a>`).join('');
