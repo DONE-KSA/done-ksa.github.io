@@ -115,13 +115,15 @@
 
   /* ================= custom sinks ================= */
   const sink = (() => {
+    // the type text is read by the drawing: "داخلي" = inner basin, "مع رف" = shelf, "حوضين" = two basins
     const TYPES = [
-      ['داخلي - بدون رف', 'داخلي - بدون رف', 'Inner basin - no shelf'], ['داخلي - مع رف', 'داخلي - مع رف', 'Inner basin - with shelf'],
-      ['خارجي - بدون رف', 'خارجي - بدون رف', 'Bowl on top - no shelf'], ['خارجي - مع رف', 'خارجي - مع رف', 'Bowl on top - with shelf'],
-      ['داخلي حوضين - بدون رف', 'داخلي حوضين - بدون رف', 'Double inner - no shelf'], ['داخلي حوضين - مع رف', 'داخلي حوضين - مع رف', 'Double inner - with shelf'],
+      ['حوض داخلي - بدون رف', 'حوض داخلي - بدون رف', 'Inner basin - no shelf'], ['حوض داخلي - مع رف', 'حوض داخلي - مع رف', 'Inner basin - with shelf'],
+      ['حوض خارجي - بدون رف', 'حوض خارجي - بدون رف', 'Bowl on top - no shelf'], ['حوض خارجي - مع رف', 'حوض خارجي - مع رف', 'Bowl on top - with shelf'],
+      ['حوضين داخلي - بدون رف', 'حوضين داخلي - بدون رف', 'Two inner basins - no shelf'], ['حوضين داخلي - مع رف', 'حوضين داخلي - مع رف', 'Two inner basins - with shelf'],
+      ['حوضين خارجي - بدون رف', 'حوضين خارجي - بدون رف', 'Two bowls on top - no shelf'], ['حوضين خارجي - مع رف', 'حوضين خارجي - مع رف', 'Two bowls on top - with shelf'],
     ];
     const LENGTHS = [60, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300];
-    const S = { kind: 'sink', type: 'داخلي - بدون رف', length: 120, depth: 55, height: 25, faucet: 'top', basins: [] };
+    const S = { kind: 'sink', type: 'حوض داخلي - بدون رف', length: 120, depth: 55, height: 25, faucet: 'top', basins: [] };
     const inner = () => S.type.includes('داخلي');
     const count = () => (S.type.includes('حوضين') ? 2 : 1);
     const bw = () => (inner() ? 45 : 42);

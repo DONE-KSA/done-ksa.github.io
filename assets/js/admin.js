@@ -544,7 +544,7 @@
     const cell = (side, path) => { const v = getP(side === 'sale' ? SALEP : COSTP, path); return `<input class="input pr-in" type="number" inputmode="decimal" min="0" step="any" data-side="${side}" data-path='${JSON.stringify(path)}' value="${v == null ? '' : v}">`; };
     const rows = prRows(p).map((r) => { const m = prMargin(r.path); return `<tr><th>${r.l}</th><td>${cell('cost', r.path)}</td><td>${cell('sale', r.path)}</td><td class="pr-m ${m.cls}">${m.txt}</td><td class="pr-pct ${m.cls}">${m.pct}</td></tr>`; }).join('');
     const tabs = p.kind === 'sink'
-      ? `<div class="kc-chips pr-sub">${PRICING.SINK_TYPES.map((t, i) => `<button type="button" class="kc-chip ${prTab.sink === i ? 'on' : ''}" data-pr-sink="${i}">${t}</button>`).join('')}</div><p class="muted pr-hint">المغسلة بحوضين = سعر "داخلي" (مع رف أو بدون) + الحوض الثاني. الطول اللي بين مقاسين ياخذ سعر المقاس الأكبر.</p>`
+      ? `<div class="kc-chips pr-sub">${PRICING.SINK_TYPES.map((t, i) => `<button type="button" class="kc-chip ${prTab.sink === i ? 'on' : ''}" data-pr-sink="${i}">${t}</button>`).join('')}</div><p class="muted pr-hint">المغسلة بحوضين (داخلي أو خارجي) = سعر نفس النوع + الحوض الثاني. الطول اللي بين مقاسين ياخذ سعر المقاس الأكبر.</p>`
       : p.kind === 'table'
         ? `<div class="kc-chips pr-sub">${PRICING.TABLE_TYPES.map(([k, t]) => `<button type="button" class="kc-chip ${prTab.table === k ? 'on' : ''}" data-pr-table="${k}">${t}</button>`).join('')}</div><p class="muted pr-hint">المقاس الخاص ياخذ سعر أصغر مقاس يدخل فيه.</p>`
         : '';

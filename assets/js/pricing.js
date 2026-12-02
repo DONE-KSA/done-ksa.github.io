@@ -13,7 +13,7 @@
 const PRICING = (() => {
   const VAT = 0.15;
   const SINK_LENGTHS = [60, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300];
-  const SINK_TYPES = ['داخلي - بدون رف', 'داخلي - مع رف', 'خارجي - بدون رف', 'خارجي - مع رف'];
+  const SINK_TYPES = ['حوض داخلي - بدون رف', 'حوض داخلي - مع رف', 'حوض خارجي - بدون رف', 'حوض خارجي - مع رف'];
   const TABLE_SIZES = [[180, 90], [200, 100], [220, 110], [240, 110], [240, 120], [260, 120], [280, 120]];
   const TABLE_TYPES = [['wood', 'مع خشب'], ['thick', 'مع خشب سماكة 5 سم']];
   const UNITS = { m2: 'م²', lm: 'متر طولي', pc: 'قطعة' };
@@ -41,12 +41,12 @@ const PRICING = (() => {
     const w = walls ? val(t.kitchen.walls) || 0 : 0;
     return meters * (lm + w);
   }
-  // sink: the next length up; a double basin = the inner price (same shelf) + the 2nd basin extra
+  // sink: the next length up; two basins = the same type's price (inner/outer, shelf or not) + the 2nd basin extra
   function sink(t, { length, type }) {
     const L = SINK_LENGTHS.find((l) => l >= length);
     if (!L || !t || !t.sink) return null;
-    const dbl = type.includes('حوضين'), shelf = type.includes('مع رف');
-    const idx = dbl ? (shelf ? 1 : 0) : SINK_TYPES.indexOf(type);
+    const dbl = type.includes('حوضين'), shelf = type.includes('مع رف'), outer = !type.includes('داخلي');
+    const idx = (outer ? 2 : 0) + (shelf ? 1 : 0);
     const base = val((t.sink[L] || [])[idx]);
     if (base == null) return null;
     return base + (dbl ? val(t.sink.double) || 0 : 0);
