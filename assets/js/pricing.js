@@ -27,7 +27,7 @@ const PRICING = (() => {
   /* every priced product: the site's services + the admin's own products */
   function products(sale) {
     const list = (typeof SERVICES !== 'undefined' ? SERVICES : []).map((s) => ({
-      id: s.id, name: s.ar.t, en: s.en.t,
+      id: s.id, name: s.priceName || s.ar.t, en: s.en.t,   // priceName: the merged card still has one price per material
       kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' ? s.id : 'simple',
       unit: SIMPLE_UNITS[s.id] || (s.id === 'kitchen' ? 'lm' : 'pc'),
     }));

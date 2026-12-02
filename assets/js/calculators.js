@@ -412,6 +412,30 @@
     sub: () => T('اكتب مقاس البلاطة بالسنتيمتر، وطول وعرض المكان بالمتر، وشوف المساحة وعدد البلاطات والسعر.', 'Enter the tile size in cm and the length and width of the space in metres, and see the area, tile count and price.'),
   });
 
+  // the site's "porcelain & marble" card: one calculator, the material picked at the top.
+  // the request is always the merged service (porcelain); the material goes in the notes text
+  const slabs = (() => {
+    let m = 'porcelain';
+    const c = () => (m === 'marble' ? marble : porcelain);
+    return {
+      service: 'porcelain',
+      title: () => T('حاسبة تركيب ألواح البورسلان والرخام', 'Porcelain & Marble Installation Calculator'),
+      sub: () => (m === 'marble'
+        ? T('اكتب مقاس البلاطة بالسنتيمتر، وطول وعرض المكان بالمتر، وشوف المساحة وعدد البلاطات والسعر.', 'Enter the tile size in cm and the size of the space in metres, and see the area, tile count and price.')
+        : T('اختر مقاس اللوح، واكتب طول وعرض المكان بالمتر، وشوف المساحة وعدد الألواح والسعر.', 'Pick the slab size, enter the size of the space in metres, and see the area, slab count and price.')),
+      form: () => `<div class="kc-label">${T('الخامة', 'Material')}</div>${chips([['porcelain', 'بورسلان', 'Porcelain'], ['marble', 'رخام', 'Marble']], m, 'data-p-mat')}${c().form()}`,
+      amount: (t) => c().amount(t),
+      svg: () => c().svg(),
+      issues: () => c().issues(),
+      sum: () => c().sum(),
+      note: () => c().note(),
+      text: () => c().text(),
+      click(el) { if (el.dataset.pMat) { m = el.dataset.pMat; return true; } return c().click(el); },
+      input: (el) => c().input(el),
+      change: (el) => c().change(el),
+    };
+  })();
+
   /* ================= any other product: one price per unit (m² / linear m / piece) ================= */
   function generic(p) {
     const S = { rooms: [{ L: 0, W: 0 }], len: 0, qty: 1 };
@@ -453,7 +477,8 @@
     };
   }
 
-  const CALCS = { kitchen, sink, table, porcelain, marble };
+  // porcelain → the merged porcelain/marble calculator; marble alone stays for the admin page
+  const CALCS = { kitchen, sink, table, porcelain: slabs, marble };
   const generics = {};
   const calcFor = (id) => CALCS[id] || generics[id] || (() => {
     const p = PRICING.products(SALE).find((x) => x.id === id);

@@ -31,7 +31,7 @@
   const svcLink = (s) => (hasCalc(s) ? `href="#calc-${s.id}" data-open-calc="${s.id}"` : `href="#request" data-preselect="${s.id}"`);
 
   function renderServices() {
-    $('#megaGrid').innerHTML = SERVICES.map((s) => `
+    $('#megaGrid').innerHTML = SERVICES.filter((s) => !s.hidden).map((s) => `
       <a ${svcLink(s)} class="mega__item ${s.tone === 'featured' ? 'mega__item--featured' : ''}">
         <img src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" width="96" height="58">
         <span class="mega__text">
@@ -41,7 +41,7 @@
       </a>`).join('');
 
     const picked = getPicked();
-    $('#svcPick').innerHTML = SERVICES.map((s) => `
+    $('#svcPick').innerHTML = SERVICES.filter((s) => !s.hidden).map((s) => `
       <label>
         <input type="checkbox" name="services" value="${s.id}" ${picked.includes(s.id) ? 'checked' : ''}>
         <span class="opt"><img class="opt__img" src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" width="64" height="40"><span>${s[lang].t}</span></span>
@@ -54,7 +54,7 @@
     $('#city').value = city;
 
     // clear "Request ..." buttons on the home page
-    $('#quickGrid').innerHTML = SERVICES.map((s) => `
+    $('#quickGrid').innerHTML = SERVICES.filter((s) => !s.hidden).map((s) => `
       <a ${svcLink(s)} class="quick__item ${s.tone === 'featured' ? 'quick__item--featured' : ''}">
         <span class="quick__img"><img src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" loading="lazy">${hasCalc(s) ? `<em class="quick__badge">${svg('ruler')}${t('kc.open')}</em>` : ''}</span>
         <span class="quick__body">

@@ -545,7 +545,7 @@
     $('#tName').value = t ? t.name : '';
     $('#tLead').value = t ? t.lead || '' : '';
     $('#tPhone').value = t ? t.phone || '' : '';
-    $('#tSkills').innerHTML = SERVICES.map((s) => `<label><input type="checkbox" value="${s.id}" ${t && (t.skills || []).includes(s.id) ? 'checked' : ''}><span>${s.ar.t}</span></label>`).join('');
+    $('#tSkills').innerHTML = SERVICES.filter((s) => !s.hidden).map((s) => `<label><input type="checkbox" value="${s.id}" ${t && (t.skills || []).includes(s.id) ? 'checked' : ''}><span>${s.ar.t}</span></label>`).join('');
     $('#tDelete').hidden = !t;
     $('#teamErr').textContent = '';
     $('#teamModal').hidden = false;

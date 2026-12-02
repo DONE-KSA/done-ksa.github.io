@@ -72,9 +72,12 @@ const SERVICES = [
     ar: { a: 'اطلب ألمنيوم ونوافذ', t: 'ألمنيوم ونوافذ', d: 'تفصيل وتركيب نوافذ وأبواب وواجهات ألمنيوم مع الزجاج، حسب المقاس.' },
     en: { a: 'Order aluminium & windows', t: 'Aluminium & Windows', d: 'Aluminium windows, doors and facades with glazing, made and fitted to size.' } },
   { id: 'porcelain', icon: 'porcelain',
-    ar: { a: 'اطلب تركيب ألواح بورسلان', t: 'تركيب ألواح بورسلان', d: 'تركيب ألواح بورسلان للأرضيات والجدران بمستويات دقيقة وفواصل منتظمة وتشطيب نظيف.' },
-    en: { a: 'Book porcelain slab installation', t: 'Porcelain Slab Installation', d: 'Porcelain slabs for floors and walls, laid level with even joints and a clean finish.' } },
-  { id: 'marble', icon: 'marble',
+    priceName: 'تركيب ألواح بورسلان',
+    ar: { a: 'اطلب تركيب ألواح بورسلان أو رخام', t: 'تركيب ألواح بورسلان ورخام', d: 'تركيب ألواح البورسلان والرخام للأرضيات والجدران بمستويات دقيقة وفواصل منتظمة وتشطيب نظيف.' },
+    en: { a: 'Book porcelain or marble installation', t: 'Porcelain & Marble Slab Installation', d: 'Porcelain and marble slabs for floors and walls, laid level with even joints and a clean finish.' } },
+  // merged into the porcelain card on the site (its calculator has a porcelain / marble switch);
+  // kept here for its own price per m², the admin lists and older requests
+  { id: 'marble', icon: 'marble', hidden: true,
     ar: { a: 'اطلب تركيب ألواح رخام', t: 'تركيب ألواح رخام', d: 'تركيب ألواح الرخام للأرضيات والجدران بمستويات دقيقة وتشطيب نظيف.' },
     en: { a: 'Book marble slab installation', t: 'Marble Slab Installation', d: 'Marble slabs for floors and walls, laid level with a clean finish.' } },
   { id: 'carpet', icon: 'carpet',
