@@ -262,7 +262,14 @@
         <button class="cwho__out" data-cust-logout>${t('login.logout')}</button>
       </div>
       ${list.some((o) => o.status < 4) ? `<p class="orders__hint">${t('orders.active')}</p>` : ''}
-      <button class="btn btn--primary orders__new" data-orders-new>${svg('plus') || ''}${t(afterOrders ? 'orders.continue' : 'orders.new')}</button>`;
+      ${afterOrders ? `<button class="btn btn--primary orders__new" data-orders-new>${svg('plus') || ''}${t('orders.continue')}</button>` : ''}
+      <div class="ogrid"><b class="ogrid__title">${svg('plus')}${t('orders.new')}</b>
+        <div class="ogrid__list">${SERVICES.filter((s) => !s.hidden).map((s) => `
+          <a ${svcLink(s)} data-from-orders class="ogrid__item">
+            <span class="ogrid__img"><img src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" loading="lazy"><span class="ogrid__ico">${svg(s.icon)}</span></span>
+            <span class="ogrid__name">${s[lang].t}</span>
+          </a>`).join('')}</div>
+      </div>`;
     if (!list.length) {
       box.innerHTML = who + `<div class="empty">${svg('list')}<b>${t('orders.empty')}</b>${t('orders.emptySub')}</div>`;
       return;
@@ -435,6 +442,11 @@
     $('#orders').hidden = true;
     document.body.style.overflow = '';
   }
+  // a service icon inside "My requests": close the drawer first (capture phase), then the normal
+  // request / calculator handlers open it as on the home page
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-from-orders]')) { afterOrders = null; closeOrders(); }
+  }, true);
 
   /* ---------- Reveal on scroll ---------- */
   let io;

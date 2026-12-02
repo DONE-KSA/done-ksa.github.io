@@ -1027,3 +1027,15 @@ body.no-scroll { overflow: hidden; }
 .addon b{display:block;font-size:.95rem}
 .addon small{display:block;font-size:.82rem;opacity:.7;margin-top:.15rem}
 #svcPick label[hidden]{display:none}
+/* "My requests": the service icons to start a new request */
+.ogrid{margin:1rem 0 1.2rem}
+.ogrid__title{display:flex;align-items:center;gap:.4rem;font-size:.95rem;margin-bottom:.6rem}
+.ogrid__title .ico{width:18px;height:18px}
+.ogrid__list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.ogrid__item{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.ogrid__item:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.ogrid__img{position:relative;display:block;aspect-ratio:16/9;background:var(--line)}
+.ogrid__img img{width:100%;height:100%;object-fit:cover;display:block}
+.ogrid__ico{position:absolute;inset-inline-start:.4rem;bottom:-.9rem;width:30px;height:30px;border-radius:9px;background:var(--surface);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.ogrid__ico .ico{width:18px;height:18px}
+.ogrid__name{padding:1.1rem .6rem .6rem;font-size:.82rem;font-weight:600;line-height:1.35}
