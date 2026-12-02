@@ -14,6 +14,7 @@ const ICONS = {
   cabinets: '<rect x="3" y="3" width="18" height="6.5" rx="1"/><path d="M12 3v6.5M10 6.5h.01M14 6.5h.01"/><rect x="3" y="13" width="18" height="8" rx="1"/><path d="M3 15.5h18M12 15.5V21M10 18.2h.01M14 18.2h.01"/>',
   marble: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9.5c2.5.8 4-1.8 6.8-1s3 3.6 6 2.6 3.6-1.8 5.2-1.3M7.5 21c.8-2.6 2.6-3.8 4.6-4.3s3-1.8 3.9-4"/>',
   carpet: '<circle cx="7" cy="12" r="4"/><circle cx="7" cy="12" r="1.4"/><path d="M7 8h10.5A3.5 3.5 0 0 1 21 11.5V16H7"/><path d="M11 16v4M15 16v4M19 16v4"/>',
+  ads: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l7 4V5L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M7 15l1.2 4.5h2.3L9.6 15.6M17.5 9.5a3.5 3.5 0 0 1 0 5M19.5 7a7 7 0 0 1 0 10"/>',
   grass: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M6.5 21v-4.5M9.5 21v-7M12.5 21v-9M15.5 21v-6M18 21v-8"/><path d="M6 9.5c1.4-1.2 3-1.2 4.4 0M13 7.5c1.4-1.2 3-1.2 4.4 0"/>',
   // UI
   check: '<path d="M4.5 12.5l5 5L19.5 7"/>',
@@ -67,6 +68,9 @@ const SERVICES = [
   { id: 'cabinets', icon: 'cabinets',
     ar: { a: 'اطلب تفصيل مطبخ', t: 'تفصيل مطابخ (ألمنيوم - ألمنيوم مع صاج - خشب)', d: 'تفصيل وتركيب مطابخ من الألمنيوم، أو الألمنيوم مع الصاج، أو الخشب، حسب المقاس والتصميم.' },
     en: { a: 'Order a custom kitchen', t: 'Custom Kitchens (Aluminium - Aluminium & Sheet Metal - Wood)', d: 'Kitchens made and fitted in aluminium, aluminium with sheet metal, or wood, to your size and design.' } },
+  { id: 'aluminium', icon: 'aluminium',
+    ar: { a: 'اطلب ألمنيوم ونوافذ', t: 'ألمنيوم ونوافذ', d: 'تفصيل وتركيب نوافذ وأبواب وواجهات ألمنيوم مع الزجاج، حسب المقاس.' },
+    en: { a: 'Order aluminium & windows', t: 'Aluminium & Windows', d: 'Aluminium windows, doors and facades with glazing, made and fitted to size.' } },
   { id: 'porcelain', icon: 'porcelain',
     ar: { a: 'اطلب تركيب ألواح بورسلان', t: 'تركيب ألواح بورسلان', d: 'تركيب ألواح بورسلان للأرضيات والجدران بمستويات دقيقة وفواصل منتظمة وتشطيب نظيف.' },
     en: { a: 'Book porcelain slab installation', t: 'Porcelain Slab Installation', d: 'Porcelain slabs for floors and walls, laid level with even joints and a clean finish.' } },
@@ -74,11 +78,14 @@ const SERVICES = [
     ar: { a: 'اطلب تركيب ألواح رخام', t: 'تركيب ألواح رخام', d: 'تركيب ألواح الرخام للأرضيات والجدران بمستويات دقيقة وتشطيب نظيف.' },
     en: { a: 'Book marble slab installation', t: 'Marble Slab Installation', d: 'Marble slabs for floors and walls, laid level with a clean finish.' } },
   { id: 'carpet', icon: 'carpet',
-    ar: { a: 'اطلب تركيب موكيت أو أرضيات', t: 'تركيب موكيت وأرضيات داخلية', d: 'تركيب موكيت وأرضيات داخلية مع تجهيز الأرضية والوزرات.' },
-    en: { a: 'Book carpet or flooring installation', t: 'Carpet & Indoor Flooring', d: 'Carpet and indoor flooring, including floor preparation and skirting.' } },
+    ar: { a: 'اطلب تركيب باركيه أو موكيت أو أرضيات', t: 'تركيب باركيه وموكيت وأرضيات داخلية', d: 'تركيب باركيه وموكيت وأرضيات داخلية مع تجهيز الأرضية والوزرات.' },
+    en: { a: 'Book parquet, carpet or flooring', t: 'Parquet, Carpet & Indoor Flooring', d: 'Parquet, carpet and indoor flooring, including floor preparation and skirting.' } },
   { id: 'grass', icon: 'grass',
     ar: { a: 'اطلب تركيب عشب جداري', t: 'تركيب عشب جداري للحدائق', d: 'تركيب عشب جداري للحدائق والأسوار والجلسات الخارجية.' },
     en: { a: 'Book green wall installation', t: 'Green Wall Grass for Gardens', d: 'Green wall grass for gardens, fences and outdoor seating areas.' } },
+  { id: 'ads', icon: 'ads',
+    ar: { a: 'اطلب مواد إعلانية', t: 'مواد إعلانية ودعائية', d: 'لوحات محلات مضيئة وعادية، ستاندات ورول أب، ملصقات وطباعة دعائية، مع التركيب.' },
+    en: { a: 'Order advertising materials', t: 'Advertising & Promotional Materials', d: 'Lit and plain shop signs, stands and roll-ups, stickers and promotional print, installed.' } },
 ];
 
 // Photo per service — free photos from Unsplash (Unsplash License: free for commercial use, no attribution needed).
@@ -98,9 +105,10 @@ const PHOTOS = {
   marble:    'https://images.unsplash.com/photo-1786673211682-3653b8a424e5', // polished marble slab, grey and gold veins
   carpet:    'https://images.unsplash.com/photo-1789352844477-7a8885ffeb17', // room with fitted carpet
   grass:     'https://images.unsplash.com/photo-1774440602181-a8f2d598c04f', // vertical green wall
+  ads:       'https://images.unsplash.com/photo-1765052336947-e3672c065803', // glowing shop sign at night
 };
 // New services reuse the closest existing drawing as their offline fallback
-const FALLBACK_SVG = { cabinets: 'kitchen', marble: 'porcelain', carpet: 'parquet', grass: 'mosaic' };
+const FALLBACK_SVG = { cabinets: 'kitchen', marble: 'porcelain', carpet: 'parquet', grass: 'mosaic', ads: 'design' };
 const photoUrl = (u, w = 640) => (u.startsWith('http') ? `${u}?w=${w}&q=72&auto=format&fit=crop` : u);
 SERVICES.forEach((s) => {
   s.fallback = `assets/img/services/${FALLBACK_SVG[s.id] || s.id}.svg`; // drawing, used if the photo can't load

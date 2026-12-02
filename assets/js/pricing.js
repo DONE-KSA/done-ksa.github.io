@@ -20,7 +20,7 @@ const PRICING = (() => {
   const UNITS = { m2: 'م²', lm: 'متر طولي', pc: 'قطعة' };
   const UNIT_EN = { m2: 'm²', lm: 'linear m', pc: 'piece' };
   // services with one price per unit, and their unit
-  const SIMPLE_UNITS = { porcelain: 'm2', marble: 'm2', carpet: 'm2', grass: 'm2', cabinets: 'lm', measure: 'pc', design: 'pc' };
+  const SIMPLE_UNITS = { porcelain: 'm2', marble: 'm2', carpet: 'm2', grass: 'm2', aluminium: 'm2', cabinets: 'lm', measure: 'pc', design: 'pc' };
 
   const val = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : null);
 
