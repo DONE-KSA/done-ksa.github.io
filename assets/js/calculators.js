@@ -50,16 +50,17 @@
         // the cutout sizes come from the admin's price page; the customer only picks one
         const cuts = P.cutouts.map((c, i) => {
           const sizes = PRICING.cutSizes(SALE, c.kind);
-          // admin page: the chips are a shortcut, and the size can also be typed below
+          // the admin's sizes are a shortcut; the customer can also type the size below
           const sizeChips = `<div class="kc-chips">${sizes.map(([w, d], k) => `<button type="button" class="kc-chip ${c.w === w && c.d === d ? 'on' : ''}" data-k-cutsize="${i}:${k}"><span dir="ltr">${w}×${d}</span> ${T('سم', 'cm')}</button>`).join('')}</div>`;
           return `
           <div class="kc-cut"><div class="kc-cut__head"><b>${c.kind === 'gas' ? T('فتحة غاز', 'Hob cutout') : T('فتحة حوض', 'Sink cutout')}</b>
             <button type="button" class="kc-x" data-k-rmcut="${i}" aria-label="${T('حذف', 'Remove')}">×</button></div>
-            <span class="kc-cut__lbl">${T('مقاس الفتحة', 'Cutout size')}</span>${sizeChips}
+            <span class="kc-cut__lbl">${T('مقاس الفتحة — اختر مقاس جاهز أو اكتب مقاسك تحت', 'Cutout size — pick one or type your own below')}</span>${sizeChips}
             <div class="kc-cut__grid">
               ${P.sides.length > 1 ? field(T('على', 'On'), select(`data-k-cut="${i}" data-f="side"`, sideOpts, c.side)) : ''}
               ${field(fromBack(c.side) ? T('المسافة من الجدار الخلفي (سم)', 'From back wall (cm)') : T('المسافة من اليسار (سم)', 'From the left (cm)'), numInput(`data-k-cut="${i}" data-f="from"`, c.from))}
-              ${ADMIN ? field(T('طول الفتحة (سم)', 'Cutout length (cm)'), numInput(`data-k-cut="${i}" data-f="w"`, c.w)) + field(T('عرض الفتحة (سم)', 'Cutout width (cm)'), numInput(`data-k-cut="${i}" data-f="d"`, c.d)) : ''}
+              ${field(T('طول الفتحة (سم)', 'Cutout length (cm)'), numInput(`data-k-cut="${i}" data-f="w"`, c.w))}
+              ${field(T('عرض الفتحة (سم)', 'Cutout width (cm)'), numInput(`data-k-cut="${i}" data-f="d"`, c.d))}
             </div></div>`;
         }).join('');
         return `
@@ -115,7 +116,16 @@
       },
       input(el) {
         if (el.dataset.kSide != null) P.sides[+el.dataset.kSide] = num(el.value);
-        else if (el.dataset.kCut != null && el.dataset.f !== 'side') P.cutouts[+el.dataset.kCut][el.dataset.f] = num(el.value);
+        else if (el.dataset.kCut != null && el.dataset.f !== 'side') {
+          const c = P.cutouts[+el.dataset.kCut];
+          c[el.dataset.f] = num(el.value);
+          // typed size: light up the ready-size chip only if it matches
+          const box = el.closest('.kc-cut');
+          if (box) box.querySelectorAll('[data-k-cutsize]').forEach((b) => {
+            const sz = PRICING.cutSizes(SALE, c.kind)[+b.dataset.kCutsize.split(':')[1]];
+            b.classList.toggle('on', !!sz && sz[0] === c.w && sz[1] === c.d);
+          });
+        }
         else return false;
         return 'out';
       },
