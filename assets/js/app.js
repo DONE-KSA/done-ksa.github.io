@@ -26,7 +26,7 @@
   };
 
   // Services with a calculator (calculators.js) open it first; the others go straight to the request
-  const CALC_IDS = ['kitchen', 'sink', 'table', 'porcelain'];
+  const CALC_IDS = ['kitchen', 'sink', 'table', 'porcelain', 'marble'];
   const hasCalc = (s) => CALC_IDS.includes(s.id);
   const svcLink = (s) => (hasCalc(s) ? `href="#calc-${s.id}" data-open-calc="${s.id}"` : `href="#request" data-preselect="${s.id}"`);
 

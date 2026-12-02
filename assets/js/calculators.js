@@ -289,11 +289,11 @@
     };
   })();
 
-  /* ================= porcelain slab installation ================= */
-  const porcelain = (() => {
-    const SLABS = [[60, 60], [60, 120], [80, 80], [80, 160], [100, 100], [120, 120], [120, 240], [120, 260], [120, 280], [160, 320]];
+  /* ================= slab installation: porcelain (preset slab sizes) / marble (the customer types the slab size) ================= */
+  function slabCalc(o) {
+    const SLABS = o.slabs || [];
     const WASTE = 0.10;   // cutting allowance for the slab count only (the price uses the real area)
-    const S = { slab: '120x240', cw: 0, cl: 0, rooms: [{ L: 4, W: 3 }] };
+    const S = { slab: SLABS.length ? '120x240' : 'custom', cw: 0, cl: 0, rooms: [{ L: 4, W: 3 }] };
     const slabDims = () => (S.slab === 'custom' ? [S.cw, S.cl] : S.slab.split('x').map(Number));
     const area = () => S.rooms.reduce((a, r) => a + (r.L || 0) * (r.W || 0), 0);
     const slabs = () => { const [w, l] = slabDims(); return w > 0 && l > 0 ? Math.ceil((area() * (1 + WASTE)) / ((w * l) / 10000)) : 0; };
@@ -316,12 +316,12 @@
       if (!out.length) return '';
       const pad = fs * 1.2, vw = maxL + pad * 2, vh = y - gap + pad * 2.4;
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${vw} ${vh}" font-family="Tajawal,Tahoma,Arial,sans-serif" style="width:100%;height:auto;display:block;max-height:360px" role="img" aria-label="${T('رسم المساحة', 'Area drawing')}">${out.join('')}
-        <text x="${maxL / 2}" y="${y - gap + fs * 1.4}" font-size="${fs * 0.75}" text-anchor="middle" fill="#8a7b6c">${T('الخطوط = ألواح', 'Lines = slabs')} ${sw}×${sl} ${T('سم', 'cm')}</text></svg>`;
+        <text x="${maxL / 2}" y="${y - gap + fs * 1.4}" font-size="${fs * 0.75}" text-anchor="middle" fill="#8a7b6c">${T(`الخطوط = ${o.countAr}`, 'Lines = ' + o.pieceEn.toLowerCase() + 's')} ${sw}×${sl} ${T('سم', 'cm')}</text></svg>`;
     }
     return {
-      service: 'porcelain',
-      title: () => T('حاسبة تركيب ألواح البورسلان', 'Porcelain Slab Installation Calculator'),
-      sub: () => T('اختر مقاس اللوح، واكتب طول وعرض المكان بالمتر، وشوف المساحة وعدد الألواح والسعر.', 'Pick the slab size, enter the length and width of the space in metres, and see the area, slab count and price.'),
+      service: o.id,
+      title: o.title,
+      sub: o.sub,
       form() {
         const rooms = S.rooms.map((r, i) => `
           <div class="kc-cut"><div class="kc-cut__head"><b>${T('المكان', 'Space')}${S.rooms.length > 1 ? ' ' + (i + 1) : ''}</b>
@@ -331,29 +331,29 @@
               ${field(T('العرض (متر)', 'Width (m)'), numInput(`data-p-room="${i}" data-f="W"`, r.W))}
             </div></div>`).join('');
         return `
-          <div class="kc-label">${T('مقاس اللوح', 'Slab size')}</div>
-          ${chips([...SLABS.map(([w, l]) => [`${w}x${l}`, `${w} × ${l}`, `${w} × ${l}`]), ['custom', 'مقاس آخر', 'Other size']], S.slab, 'data-p-slab')}
+          <div class="kc-label">${T(`مقاس ${o.pieceAr}`, `${o.pieceEn} size`)}</div>
+          ${SLABS.length ? chips([...SLABS.map(([w, l]) => [`${w}x${l}`, `${w} × ${l}`, `${w} × ${l}`]), ['custom', 'مقاس آخر', 'Other size']], S.slab, 'data-p-slab') : ''}
           ${S.slab === 'custom' ? `<div class="kc-row">
-            ${field(T('عرض اللوح (سم)', 'Slab width (cm)'), numInput('data-p-cw', S.cw))}
-            ${field(T('طول اللوح (سم)', 'Slab length (cm)'), numInput('data-p-cl', S.cl))}</div>` : ''}
+            ${field(T(`عرض ${o.pieceAr} (سم)`, `${o.pieceEn} width (cm)`), numInput('data-p-cw', S.cw))}
+            ${field(T(`طول ${o.pieceAr} (سم)`, `${o.pieceEn} length (cm)`), numInput('data-p-cl', S.cl))}</div>` : ''}
           <div class="kc-label">${T('المكان', 'The space')}</div>${rooms}
           <button type="button" class="kc-add" data-p-addroom>+ ${T('مساحة ثانية', 'Another area')}</button>`;
       },
-      amount: (t) => PRICING.simple(t, 'porcelain', area()),
+      amount: (t) => PRICING.simple(t, o.id, area()),
       svg: svgRooms,
       issues() {
         const [w, l] = slabDims(), out = [];
-        if (!(w > 0 && l > 0)) out.push(T('اكتب عرض وطول اللوح.', 'Enter the slab width and length.'));
+        if (!(w > 0 && l > 0)) out.push(T(`اكتب عرض وطول ${o.pieceAr} بالسنتيمتر.`, `Enter the ${o.pieceEn.toLowerCase()} width and length in cm.`));
         if (!(area() > 0)) out.push(T('اكتب طول وعرض المكان بالمتر.', 'Enter the length and width of the space in metres.'));
         return out;
       },
-      sum: () => [[T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`], [T('عدد الألواح تقريباً', 'Slabs (approx.)'), slabs() ? `${slabs()} ${T('لوح', 'slabs')}` : '—']],
-      note: () => T('عدد الألواح فيه زيادة 10% للقص. السعر النهائي يتأكد بعد رفع المقاسات في الموقع.', 'The slab count includes 10% for cutting. The final price is confirmed after measuring on site.'),
+      sum: () => [[T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`], [T(`عدد ${o.countAr} تقريباً`, o.pieceEn + 's (approx.)'), slabs() ? `${slabs()} ${T(o.unitAr, o.pieceEn.toLowerCase() + 's')}` : '—']],
+      note: () => T(`عدد ${o.countAr} فيه زيادة 10% للقص. السعر النهائي يتأكد بعد رفع المقاسات في الموقع.`, 'The ' + o.pieceEn.toLowerCase() + ' count includes 10% for cutting. The final price is confirmed after measuring on site.'),
       text() {
         const [w, l] = slabDims();
-        const lines = [`تركيب ألواح بورسلان — مقاس اللوح ${w}×${l} سم`];
+        const lines = [`تركيب ألواح ${o.nameAr} — مقاس ${o.pieceAr} ${w}×${l} سم`];
         S.rooms.forEach((r, i) => { if (r.L > 0 && r.W > 0) lines.push(`   ${S.rooms.length > 1 ? 'مساحة ' + (i + 1) : 'المكان'}: ${fmt(r.L)} × ${fmt(r.W)} م = ${fmt(r.L * r.W)} م²`); });
-        lines.push(`المساحة الإجمالية: ${fmt(area())} م² · عدد الألواح تقريباً ${slabs()}`);
+        lines.push(`المساحة الإجمالية: ${fmt(area())} م² · عدد ${o.countAr} تقريباً ${slabs()}`);
         return lines.join('\n');
       },
       click(el) {
@@ -372,7 +372,19 @@
       },
       change: () => false,
     };
-  })();
+  }
+  const porcelain = slabCalc({
+    id: 'porcelain', nameAr: 'بورسلان', pieceAr: 'اللوح', pieceEn: 'Slab', countAr: 'الألواح', unitAr: 'لوح',
+    slabs: [[60, 60], [60, 120], [80, 80], [80, 160], [100, 100], [120, 120], [120, 240], [120, 260], [120, 280], [160, 320]],
+    title: () => T('حاسبة تركيب ألواح البورسلان', 'Porcelain Slab Installation Calculator'),
+    sub: () => T('اختر مقاس اللوح، واكتب طول وعرض المكان بالمتر، وشوف المساحة وعدد الألواح والسعر.', 'Pick the slab size, enter the length and width of the space in metres, and see the area, slab count and price.'),
+  });
+  // marble: no preset sizes, the customer types the tile size
+  const marble = slabCalc({
+    id: 'marble', nameAr: 'رخام', pieceAr: 'البلاطة', pieceEn: 'Tile', countAr: 'البلاطات', unitAr: 'بلاطة',
+    title: () => T('حاسبة تركيب ألواح الرخام', 'Marble Installation Calculator'),
+    sub: () => T('اكتب مقاس البلاطة بالسنتيمتر، وطول وعرض المكان بالمتر، وشوف المساحة وعدد البلاطات والسعر.', 'Enter the tile size in cm and the length and width of the space in metres, and see the area, tile count and price.'),
+  });
 
   /* ================= any other product: one price per unit (m² / linear m / piece) ================= */
   function generic(p) {
@@ -415,7 +427,7 @@
     };
   }
 
-  const CALCS = { kitchen, sink, table, porcelain };
+  const CALCS = { kitchen, sink, table, porcelain, marble };
   const generics = {};
   const calcFor = (id) => CALCS[id] || generics[id] || (() => {
     const p = PRICING.products(SALE).find((x) => x.id === id);
