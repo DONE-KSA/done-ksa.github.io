@@ -1,0 +1,68 @@
+/* DONE | تمّ — price model shared by the customer calculators and the admin page.
+   The same shape is used twice:
+     sale prices  → public table "settings", key "prices"   (customers see them in the calculators)
+     cost prices  → admin-only table "admin_settings", key "costs"
+   {
+     kitchen: { lm, walls },                       // per linear metre; walls = extra per linear metre
+     sink:    { "60": [a,b,c,d], …, double },      // per sink by length; columns = SINK_TYPES; double = 2nd basin extra
+     table:   { wood: [7], thick: [7], round },    // per table by size (TABLE_SIZES)
+     simple:  { porcelain: n, marble: n, … },      // one price per unit (m² / linear m / piece)
+     custom:  [{ id, name, unit }]                 // products the admin added (sale doc only)
+   }
+   Amounts are SAR, excluding VAT. A missing value means "no price" (nothing is shown). */
+const PRICING = (() => {
+  const VAT = 0.15;
+  const SINK_LENGTHS = [60, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300];
+  const SINK_TYPES = ['داخلي - بدون رف', 'داخلي - مع رف', 'خارجي - بدون رف', 'خارجي - مع رف'];
+  const TABLE_SIZES = [[180, 90], [200, 100], [220, 110], [240, 110], [240, 120], [260, 120], [280, 120]];
+  const TABLE_TYPES = [['wood', 'مع خشب'], ['thick', 'مع خشب سماكة 5 سم']];
+  const UNITS = { m2: 'م²', lm: 'متر طولي', pc: 'قطعة' };
+  const UNIT_EN = { m2: 'm²', lm: 'linear m', pc: 'piece' };
+  // services with one price per unit, and their unit
+  const SIMPLE_UNITS = { porcelain: 'm2', marble: 'm2', carpet: 'm2', grass: 'm2', cabinets: 'lm', measure: 'pc', design: 'pc' };
+
+  const val = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : null);
+
+  /* every priced product: the site's services + the admin's own products */
+  function products(sale) {
+    const list = (typeof SERVICES !== 'undefined' ? SERVICES : []).map((s) => ({
+      id: s.id, name: s.ar.t, en: s.en.t,
+      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' ? s.id : 'simple',
+      unit: SIMPLE_UNITS[s.id] || (s.id === 'kitchen' ? 'lm' : 'pc'),
+    }));
+    ((sale && sale.custom) || []).forEach((c) => list.push({ id: c.id, name: c.name, en: c.name, kind: 'simple', unit: UNITS[c.unit] ? c.unit : 'pc', custom: true }));
+    return list;
+  }
+
+  /* ---- amount for one job (null = no price set) ---- */
+  function kitchen(t, { meters, walls }) {
+    const lm = val(t && t.kitchen && t.kitchen.lm);
+    if (lm == null || !(meters > 0)) return null;
+    const w = walls ? val(t.kitchen.walls) || 0 : 0;
+    return meters * (lm + w);
+  }
+  // sink: the next length up; a double basin = the inner price (same shelf) + the 2nd basin extra
+  function sink(t, { length, type }) {
+    const L = SINK_LENGTHS.find((l) => l >= length);
+    if (!L || !t || !t.sink) return null;
+    const dbl = type.includes('حوضين'), shelf = type.includes('مع رف');
+    const idx = dbl ? (shelf ? 1 : 0) : SINK_TYPES.indexOf(type);
+    const base = val((t.sink[L] || [])[idx]);
+    if (base == null) return null;
+    return base + (dbl ? val(t.sink.double) || 0 : 0);
+  }
+  // table: the smallest size row the top fits in; round has its own price
+  function table(t, { shape, type, L, W }) {
+    if (!t || !t.table) return null;
+    if (shape === 'round') return val(t.table.round);
+    const i = TABLE_SIZES.findIndex(([l, w]) => l >= L && w >= W);
+    if (i < 0) return null;
+    return val((t.table[type] || [])[i]);
+  }
+  function simple(t, id, qty) {
+    const p = val(t && t.simple && t.simple[id]);
+    return p == null || !(qty > 0) ? null : p * qty;
+  }
+
+  return { VAT, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, sink, table, simple, val };
+})();

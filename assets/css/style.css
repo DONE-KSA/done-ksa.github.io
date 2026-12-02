@@ -985,3 +985,11 @@ body.no-scroll { overflow: hidden; }
   .kc__card { padding: 1.1rem; }
   .kc__svg svg { max-height: 260px; }
 }
+
+/* calculator price lines */
+.kc__sum > div.price { background: var(--fill); }
+.kc__sum > div.price small, .kc__sum > div.price b { color: #fff; }
+.kc__sum > div.ok { background: #E7F6EC; } .kc__sum > div.ok b { color: #1B7A3A; }
+.kc__sum > div.low { background: #FFF4E5; } .kc__sum > div.low b { color: #8A4B08; }
+.kc__sum > div.neg { background: #FDECEC; } .kc__sum > div.neg b { color: #B3261E; }
+.kc__svg[hidden] { display: none; }

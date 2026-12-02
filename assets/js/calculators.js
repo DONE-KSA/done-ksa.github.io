@@ -19,7 +19,16 @@
   const numInput = (attrs, v) => `<input class="input" type="number" inputmode="decimal" min="0" step="any" ${attrs} value="${v === 0 || v ? v : ''}">`;
   const select = (attrs, opts, cur) => `<select class="input" ${attrs}>${opts.map(([v, txt]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(txt)}</option>`).join('')}</select>`;
 
-  let SETTINGS = {};
+  // sale prices (public, from the admin's price page), cost prices (admin page only), and admin mode
+  let SALE = {}, COST = null, ADMIN = false, loaded = false;
+  const money = (v) => `${fmt(v, 0)} ${T('ر.س', 'SAR')}`;
+  async function loadSale() {
+    if (loaded || typeof DoneAPI === 'undefined' || !DoneAPI.getSettings) return;   // DoneAPI is a global const, not on window
+    const s = await DoneAPI.getSettings(); loaded = true;
+    SALE = s.prices || {};
+    // the first version kept one porcelain price on its own
+    if (Number(s.porcelainPrice) > 0 && !(SALE.simple && SALE.simple.porcelain >= 0)) SALE = { ...SALE, simple: { ...(SALE.simple || {}), porcelain: Number(s.porcelainPrice) } };
+  }
 
   /* ================= kitchen countertops ================= */
   const kitchen = (() => {
@@ -63,6 +72,7 @@
           <div class="kc-adds"><button type="button" class="kc-add" data-k-addcut="sink">+ ${T('فتحة مجلى', 'Sink cutout')}</button>
             <button type="button" class="kc-add" data-k-addcut="gas">+ ${T('فتحة غاز', 'Hob cutout')}</button></div>`;
       },
+      amount: (t) => PRICING.kitchen(t, { meters: P.sides.reduce((a, b) => a + (b || 0), 0) / 100, walls: P.walls }),
       svg: () => window.kitchenPlanSvg(P),
       issues: () => window.kitchenPlanIssues(P),
       sum: () => [[T('الطول الإجمالي', 'Total length'), `${fmt(P.sides.reduce((a, b) => a + (b || 0), 0) / 100)} ${T('متر طولي', 'linear m')}`], [T('عدد الأضلاع / القطع', 'Sides / pieces'), P.sides.length]],
@@ -153,6 +163,7 @@
           <div class="kc-label">${T('مكان الحوض', 'Basin position')}</div>${basins}
           <div class="kc-row">${field(T('الخلاط', 'Faucet'), select('data-s-faucet', [['top', T('فتحة خلاط على السطح (ورا الحوض)', 'Tap hole on the top (behind the basin)')], ['wall', T('الخلاط من الجدار (بدون فتحة)', 'Wall-mounted tap (no hole)')]], S.faucet))}</div>`;
       },
+      amount: (t) => PRICING.sink(t, { length: S.length, type: S.type }),
       svg: () => window.sinkPlanSvg(S),
       issues: () => window.sinkPlanIssues(S),
       sum: () => [[T('المقاس', 'Size'), `${S.length} × 55 × 25 ${T('سم', 'cm')}`], [T('عدد الأحواض', 'Basins'), count()], [T('الرف', 'Shelf'), S.type.includes('مع رف') ? T('مع رف', 'Yes') : T('بدون رف', 'No')]],
@@ -238,6 +249,7 @@
               ${field(T('مقاس خاص: العرض (اختياري)', 'Custom width (optional)'), numInput('data-t-w placeholder="100"', S.W || ''))}
             </div>`}`;
       },
+      amount: (t) => { const [L, W] = dims(); return PRICING.table(t, { shape: S.shape, type: S.type, L, W }); },
       svg: svgTop,
       issues() {
         if (S.shape === 'round') return [];
@@ -282,7 +294,6 @@
     const S = { slab: '120x240', cw: 0, cl: 0, rooms: [{ L: 4, W: 3 }] };
     const slabDims = () => (S.slab === 'custom' ? [S.cw, S.cl] : S.slab.split('x').map(Number));
     const area = () => S.rooms.reduce((a, r) => a + (r.L || 0) * (r.W || 0), 0);
-    const price = () => { const p = Number(SETTINGS.porcelainPrice); return p > 0 ? p : 0; };
     const slabs = () => { const [w, l] = slabDims(); return w > 0 && l > 0 ? Math.ceil((area() * (1 + WASTE)) / ((w * l) / 10000)) : 0; };
     function svgRooms() {
       const [sw, sl] = slabDims(), out = [];
@@ -326,6 +337,7 @@
           <div class="kc-label">${T('المكان', 'The space')}</div>${rooms}
           <button type="button" class="kc-add" data-p-addroom>+ ${T('مساحة ثانية', 'Another area')}</button>`;
       },
+      amount: (t) => PRICING.simple(t, 'porcelain', area()),
       svg: svgRooms,
       issues() {
         const [w, l] = slabDims(), out = [];
@@ -333,20 +345,13 @@
         if (!(area() > 0)) out.push(T('اكتب طول وعرض المكان بالمتر.', 'Enter the length and width of the space in metres.'));
         return out;
       },
-      sum() {
-        const rows = [[T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`], [T('عدد الألواح تقريباً', 'Slabs (approx.)'), slabs() ? `${slabs()} ${T('لوح', 'slabs')}` : '—']];
-        if (price()) rows.push([T('سعر المتر المربع', 'Price per m²'), `${fmt(price())} ${T('ر.س', 'SAR')}`], [T('الإجمالي التقريبي', 'Estimated total'), `${fmt(area() * price(), 0)} ${T('ر.س', 'SAR')}`]);
-        return rows;
-      },
-      note: () => (price()
-        ? T('سعر التركيب للمتر المربع، والسعر النهائي يتأكد بعد رفع المقاسات في الموقع. عدد الألواح فيه زيادة 10% للقص.', 'Installation price per m²; the final price is confirmed after measuring on site. The slab count includes 10% for cutting.')
-        : T('عدد الألواح فيه زيادة 10% للقص. السعر يتحدد بعد رفع المقاسات في الموقع.', 'The slab count includes 10% for cutting. The price is set after measuring on site.')),
+      sum: () => [[T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`], [T('عدد الألواح تقريباً', 'Slabs (approx.)'), slabs() ? `${slabs()} ${T('لوح', 'slabs')}` : '—']],
+      note: () => T('عدد الألواح فيه زيادة 10% للقص. السعر النهائي يتأكد بعد رفع المقاسات في الموقع.', 'The slab count includes 10% for cutting. The final price is confirmed after measuring on site.'),
       text() {
         const [w, l] = slabDims();
         const lines = [`تركيب ألواح بورسلان — مقاس اللوح ${w}×${l} سم`];
         S.rooms.forEach((r, i) => { if (r.L > 0 && r.W > 0) lines.push(`   ${S.rooms.length > 1 ? 'مساحة ' + (i + 1) : 'المكان'}: ${fmt(r.L)} × ${fmt(r.W)} م = ${fmt(r.L * r.W)} م²`); });
         lines.push(`المساحة الإجمالية: ${fmt(area())} م² · عدد الألواح تقريباً ${slabs()}`);
-        if (price()) lines.push(`سعر المتر ${fmt(price())} ر.س · الإجمالي التقريبي ${fmt(area() * price(), 0)} ر.س`);
         return lines.join('\n');
       },
       click(el) {
@@ -367,16 +372,86 @@
     };
   })();
 
+  /* ================= any other product: one price per unit (m² / linear m / piece) ================= */
+  function generic(p) {
+    const S = { rooms: [{ L: 0, W: 0 }], len: 0, qty: 1 };
+    const unitTxt = () => (EN() ? PRICING.UNIT_EN[p.unit] : PRICING.UNITS[p.unit]);
+    const qty = () => (p.unit === 'm2' ? S.rooms.reduce((a, r) => a + (r.L || 0) * (r.W || 0), 0) : p.unit === 'lm' ? S.len : S.qty);
+    return {
+      service: p.id,
+      title: () => (EN() ? p.en || p.name : p.name),
+      sub: () => T(`السعر حسب ${PRICING.UNITS[p.unit]}.`, `Priced per ${PRICING.UNIT_EN[p.unit]}.`),
+      form() {
+        if (p.unit === 'lm') return `<div class="kc-row">${field(T('الطول (متر)', 'Length (m)'), numInput('data-g-len', S.len))}</div>`;
+        if (p.unit === 'pc') return `<div class="kc-row">${field(T('العدد', 'Quantity'), numInput('data-g-qty step="1"', S.qty))}</div>`;
+        return `${S.rooms.map((r, i) => `
+          <div class="kc-cut"><div class="kc-cut__head"><b>${T('المساحة', 'Area')}${S.rooms.length > 1 ? ' ' + (i + 1) : ''}</b>
+            ${S.rooms.length > 1 ? `<button type="button" class="kc-x" data-g-rm="${i}" aria-label="${T('حذف', 'Remove')}">×</button>` : ''}</div>
+            <div class="kc-cut__grid">${field(T('الطول (متر)', 'Length (m)'), numInput(`data-g-room="${i}" data-f="L"`, r.L))}${field(T('العرض (متر)', 'Width (m)'), numInput(`data-g-room="${i}" data-f="W"`, r.W))}</div></div>`).join('')}
+          <button type="button" class="kc-add" data-g-add>+ ${T('مساحة ثانية', 'Another area')}</button>`;
+      },
+      amount: (t) => PRICING.simple(t, p.id, qty()),
+      svg: () => '',
+      issues: () => (qty() > 0 ? [] : [T('اكتب الكمية.', 'Enter the quantity.')]),
+      sum: () => [[T('الكمية', 'Quantity'), `${fmt(qty())} ${unitTxt()}`]],
+      note: () => '',
+      text: () => `${p.name}: ${fmt(qty())} ${PRICING.UNITS[p.unit]}`,
+      click(el) {
+        if (el.hasAttribute('data-g-add')) S.rooms.push({ L: 0, W: 0 });
+        else if (el.dataset.gRm) S.rooms.splice(+el.dataset.gRm, 1);
+        else return false;
+        return true;
+      },
+      input(el) {
+        if (el.hasAttribute('data-g-len')) S.len = num(el.value);
+        else if (el.hasAttribute('data-g-qty')) S.qty = num(el.value);
+        else if (el.dataset.gRoom != null) S.rooms[+el.dataset.gRoom][el.dataset.f] = num(el.value);
+        else return false;
+        return 'out';
+      },
+      change: () => false,
+    };
+  }
+
   const CALCS = { kitchen, sink, table, porcelain };
+  const generics = {};
+  const calcFor = (id) => CALCS[id] || generics[id] || (() => {
+    const p = PRICING.products(SALE).find((x) => x.id === id);
+    return p ? (generics[id] = generic(p)) : null;
+  })();
   window.DONE_CALCS = Object.keys(CALCS);
   let cur = null;
 
+  // modal on the site, or inline on the admin page (same element ids, no #kCalc there)
+  const visible = () => { const m = $('#kCalc'); return m ? !m.hidden : !!$('#kcForm'); };
+
+  // price lines under the summary: customers see the sale price; the admin also sees cost and profit
+  function priceRows() {
+    if (!cur.amount) return [];
+    const s = cur.amount(SALE), rows = [];
+    if (s != null) {
+      rows.push([T('السعر (غير شامل الضريبة)', 'Price (excl. VAT)'), money(s), 'price']);
+      rows.push([T('شامل الضريبة 15%', 'Incl. 15% VAT'), money(s * (1 + PRICING.VAT)), 'price']);
+    } else if (ADMIN) rows.push([T('سعر البيع', 'Sale price'), T('ما انحط سعر بيع', 'not set'), 'low']);
+    if (ADMIN) {
+      const c = COST ? cur.amount(COST) : null;
+      rows.push([T('الكلفة', 'Cost'), c != null ? money(c) : T('ما انحطت كلفة', 'not set'), c != null ? '' : 'low']);
+      if (s != null && c != null) {
+        const p = s - c, pct = s ? Math.round((p / s) * 100) : 0;
+        rows.push([T('الربح', 'Profit'), `${money(p)} · ${pct}%`, p < 0 ? 'neg' : pct < 15 ? 'low' : 'ok']);
+      }
+    }
+    return rows;
+  }
+
   function renderOut() {
     $('#kcSvg').innerHTML = cur.svg() || '';
-    $('#kcWarn').innerHTML = cur.issues().map((s) => `<li>${esc(s)}</li>`).join('');
-    $('#kcSum').innerHTML = cur.sum().map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+    $('#kcSvg').hidden = !$('#kcSvg').innerHTML;
+    const issues = cur.issues();
+    $('#kcWarn').innerHTML = issues.map((s) => `<li>${esc(s)}</li>`).join('');
+    $('#kcSum').innerHTML = [...cur.sum(), ...priceRows()].map(([k, v, cls]) => `<div class="${cls || ''}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
     $('#kcNote').textContent = cur.note();
-    $('#kcOrder').classList.toggle('is-disabled', cur.issues().length > 0);
+    const o = $('#kcOrder'); if (o) o.classList.toggle('is-disabled', issues.length > 0);
   }
   function renderAll() {
     $('#kcTitle').textContent = cur.title();
@@ -385,18 +460,21 @@
     renderOut();
   }
   async function open(id) {
-    cur = CALCS[id]; if (!cur) return;
+    cur = calcFor(id); if (!cur) return;
     $('#kcOrder').dataset.preselect = cur.service;
     renderAll();
     $('#kCalc').hidden = false;
     document.body.classList.add('no-scroll');
     $('.kc__card').scrollTop = 0;
-    if (id === 'porcelain' && typeof DoneAPI !== 'undefined' && DoneAPI.getSettings) {   // DoneAPI is a global const, not on window
-      SETTINGS = await DoneAPI.getSettings();
-      if (cur === porcelain && !$('#kCalc').hidden) renderOut();
-    }
+    if (!loaded) { await loadSale(); if (visible()) renderOut(); }
   }
   function close() { $('#kCalc').hidden = true; document.body.classList.remove('no-scroll'); }
+
+  /* admin page: DoneCalc.setPrices(sale, cost) then DoneCalc.show(productId) into its inline calculator */
+  window.DoneCalc = {
+    setPrices(sale, cost) { SALE = sale || {}; COST = cost || {}; ADMIN = true; loaded = true; Object.keys(generics).forEach((k) => delete generics[k]); if (cur && $('#kcForm')) renderOut(); },
+    show(id) { cur = calcFor(id); if (cur) renderAll(); },
+  };
 
   document.addEventListener('click', (e) => {
     const opener = e.target.closest('[data-open-calc]');
@@ -407,12 +485,14 @@
       if (window.doneRequireSignIn) window.doneRequireSignIn(() => open(id)); else open(id);
       return;
     }
-    if (!cur || $('#kCalc').hidden) return;
+    if (!cur || !visible()) return;
     if (e.target.closest('[data-close-calc]')) { close(); return; }   // only the × closes it
     // "Order with these measurements": app.js (which runs first) has reset the form, ticked the service
-    // and opened the request; put the details in the notes.
+    // and opened the request; put the details (and the price shown) in the notes.
     if (e.target.closest('#kcOrder')) {
-      const text = cur.text(); close();
+      const s = cur.amount ? cur.amount(SALE) : null;
+      const text = cur.text() + (s != null ? `\nالسعر التقريبي: ${fmt(s, 0)} ر.س (غير شامل الضريبة)` : '');
+      close();
       const notes = document.getElementById('notes'); if (notes) notes.value = text;
       return;
     }
@@ -429,5 +509,5 @@
     const r = cur.change(e.target);
     if (r === 'all') renderAll(); else if (r === 'out') renderOut();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cur && !$('#kCalc').hidden) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cur && $('#kCalc') && !$('#kCalc').hidden) close(); });
 })();

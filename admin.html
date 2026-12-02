@@ -47,6 +47,7 @@
       <button data-view="requests" class="active"><span data-icon="list"></span>الطلبات<b class="side__count" id="newCount" hidden>0</b></button>
       <button data-view="customers"><span data-icon="phone"></span>العملاء<b class="side__count side__count--muted" id="custCount" hidden>0</b></button>
       <button data-view="teams"><span data-icon="team"></span>فرق التنفيذ</button>
+      <button data-view="pricing"><span data-icon="ruler"></span>الأسعار والحاسبة</button>
       <button data-view="settings"><span data-icon="shield"></span>الإعدادات</button>
     </nav>
     <div class="side__foot">
@@ -112,6 +113,54 @@
       <div class="teams" id="teams"></div>
     </section>
 
+    <!-- Prices & calculator -->
+    <section class="view" data-view="pricing" hidden>
+      <div class="pr-tabs">
+        <button type="button" class="kc-chip on" data-ptab="prices">الأسعار والكلف</button>
+        <button type="button" class="kc-chip" data-ptab="calc">الحاسبة</button>
+      </div>
+
+      <div data-ppane="prices">
+        <div class="panel pr-head">
+          <div>
+            <h3>أسعار البيع والكلفة لكل منتج</h3>
+            <p class="muted">الأسعار بالريال وغير شاملة الضريبة. <b>سعر البيع</b> يظهر للعميل بحاسبات الموقع، و<b>الكلفة</b> والربح تظهر لك بس.</p>
+            <p class="pr-legend"><span class="ok">ربح 15% أو أكثر</span><span class="low">أقل من 15%</span><span class="neg">خسارة</span></p>
+          </div>
+          <button type="button" class="btn btn--primary" id="prSave">حفظ الأسعار</button>
+        </div>
+        <div id="prList" class="pr-list"></div>
+        <form class="panel pr-add" id="prAdd" novalidate>
+          <h3>إضافة منتج</h3>
+          <div class="pr-add__row">
+            <label class="kc-field"><span>اسم المنتج</span><input class="input" id="prName" placeholder="مثلاً: تركيب درج رخام"></label>
+            <label class="kc-field"><span>الوحدة</span><select class="input" id="prUnit"><option value="m2">متر مربع</option><option value="lm">متر طولي</option><option value="pc">قطعة</option></select></label>
+            <button class="btn btn--ghost" type="submit">+ إضافة</button>
+          </div>
+        </form>
+      </div>
+
+      <div data-ppane="calc" hidden>
+        <div class="panel">
+          <p class="muted">اختر المنتج واحسب. تشوف سعر البيع والكلفة والربح حسب الأسعار المحفوظة.</p>
+          <div class="kc-chips" id="pcProducts"></div>
+        </div>
+        <div class="panel kc kc--inline">
+          <h2 id="kcTitle"></h2>
+          <p class="kc__sub" id="kcSub"></p>
+          <div class="kc__grid">
+            <div class="kc__form" id="kcForm"></div>
+            <div class="kc__out">
+              <div class="kc__svg" id="kcSvg"></div>
+              <ul class="kc__warn" id="kcWarn"></ul>
+              <div class="kc__sum" id="kcSum"></div>
+              <p class="kc__note" id="kcNote"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Settings -->
     <section class="view" data-view="settings" hidden>
       <div class="cards2">
@@ -141,14 +190,6 @@
             حالياً تُحفظ الطلبات في هذا المتصفح فقط. لاستقبال طلبات العملاء من أجهزتهم يجب ربط الموقع بخادم (Backend) — الكود جاهز لذلك في <code>assets/js/api.js</code>.
           </div>
         </div>
-        <form class="panel" id="pricesForm" novalidate>
-          <h3>أسعار الحاسبات</h3>
-          <p class="muted">يظهر للعميل في حاسبة تركيب ألواح البورسلان. اتركه فاضي إذا ما بدك يظهر سعر.</p>
-          <label class="label" for="pPorcelain">سعر تركيب ألواح البورسلان (ر.س للمتر المربع)</label>
-          <input class="input" id="pPorcelain" type="number" inputmode="decimal" min="0" step="0.5" dir="ltr" placeholder="مثلاً 45">
-          <p class="err" id="pricesMsg"></p>
-          <button class="btn btn--primary" type="submit">حفظ السعر</button>
-        </form>
       </div>
     </section>
   </main>
@@ -194,6 +235,9 @@
 
 <script src="assets/js/data.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/kitchen-plan.js"></script>
+<script src="assets/js/pricing.js"></script>
+<script src="assets/js/calculators.js"></script>
 <script src="assets/js/admin.js"></script>
 </body>
 </html>

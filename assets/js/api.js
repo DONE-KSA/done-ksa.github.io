@@ -140,6 +140,9 @@ const DoneAPI = (() => {
     /* site settings set by the admin (e.g. calculator prices): { key: value } */
     async getSettings() { return read('done.settings.v1', {}); },
     async saveSettings(patch) { write('done.settings.v1', { ...read('done.settings.v1', {}), ...patch }); return true; },
+    /* cost prices: admin only (never shown to customers) */
+    async getCosts() { return read('done.costs.v1', {}); },
+    async saveCosts(costs) { write('done.costs.v1', costs); return true; },
     async saveTeam(team) {
       const list = read(K.teams, []);
       if (team.id) { const i = list.findIndex((t) => t.id === team.id); if (i > -1) list[i] = team; }
@@ -392,6 +395,15 @@ const DoneAPI = (() => {
     async saveSettings(patch) {
       const body = Object.entries(patch).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
       await rest('settings', { method: 'POST', body, prefer: 'resolution=merge-duplicates,return=minimal' });
+      return true;
+    },
+    /* cost prices: table "admin_settings", readable and writable by an admin only */
+    async getCosts() {
+      const rows = await rest('admin_settings?select=value&key=eq.costs');
+      return (rows && rows[0] && rows[0].value) || {};
+    },
+    async saveCosts(costs) {
+      await rest('admin_settings', { method: 'POST', body: [{ key: 'costs', value: costs, updated_at: new Date().toISOString() }], prefer: 'resolution=merge-duplicates,return=minimal' });
       return true;
     },
 

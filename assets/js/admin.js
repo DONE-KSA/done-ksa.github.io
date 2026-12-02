@@ -81,7 +81,7 @@
   window.addEventListener('storage', (e) => { if (e.key && e.key.startsWith('done.') && DoneAPI.session()) load(); });
 
   /* ================= VIEWS ================= */
-  const TITLES = { requests: 'الطلبات', customers: 'العملاء', teams: 'فرق التنفيذ', settings: 'الإعدادات' };
+  const TITLES = { requests: 'الطلبات', customers: 'العملاء', teams: 'فرق التنفيذ', pricing: 'الأسعار والحاسبة', settings: 'الإعدادات' };
   function setView(v) {
     $$('.side__nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     $$('.view').forEach((s) => { s.hidden = s.dataset.view !== v; });
@@ -515,22 +515,116 @@
     await DoneAPI.deleteTeam($('#tId').value); closeTeam(); toast('تم حذف الفريق'); load();
   });
 
-  /* ================= SETTINGS ================= */
-  // calculator prices (public settings, only the admin can save them)
-  async function loadPrices() {
-    const s = await DoneAPI.getSettings();
-    const v = s.porcelainPrice;
-    $('#pPorcelain').value = v != null && v !== '' ? v : '';
+  /* ================= PRICES & CALCULATOR ================= */
+  // sale prices → public settings "prices" (customers see them); costs → admin-only "costs"
+  let SALEP = {}, COSTP = {}, prLoaded = false, prDirty = false;
+  const prTab = { sink: 0, table: 'wood' };
+  const getP = (o, path) => path.reduce((a, k) => (a == null ? undefined : a[k]), o);
+  function setP(o, path, v) {
+    let a = o;
+    path.slice(0, -1).forEach((k, i) => { if (a[k] == null) a[k] = typeof path[i + 1] === 'number' ? [] : {}; a = a[k]; });
+    a[path[path.length - 1]] = v;
   }
-  document.addEventListener('click', (e) => { if (e.target.closest('button[data-view="settings"]')) loadPrices(); });
-  $('#pricesForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const msg = $('#pricesMsg'), raw = $('#pPorcelain').value.trim(), v = raw === '' ? null : Number(raw);
-    if (v !== null && !(v >= 0)) return (msg.textContent = 'اكتب رقم صحيح');
-    try { await DoneAPI.saveSettings({ porcelainPrice: v }); msg.textContent = ''; toast('تم حفظ السعر'); }
-    catch { msg.textContent = 'ما انحفظ السعر — سجّل دخولك من جديد وجرّب'; }
-  });
+  const sar = (v) => (v == null ? '—' : Math.round(v).toLocaleString('en'));
+  const TABLE_LBL = (i) => `${PRICING.TABLE_SIZES[i][0]} × ${PRICING.TABLE_SIZES[i][1]} سم`;
 
+  function prRows(p) {
+    if (p.kind === 'kitchen') return [{ l: 'السطح (للمتر الطولي)', path: ['kitchen', 'lm'] }, { l: 'إضافة جدران المطبخ (للمتر الطولي)', path: ['kitchen', 'walls'] }];
+    if (p.kind === 'sink') return [...PRICING.SINK_LENGTHS.map((L) => ({ l: `${L} × 55 × 25 سم`, path: ['sink', String(L), prTab.sink] })), { l: 'الحوض الثاني (إضافة للمغسلة بحوضين)', path: ['sink', 'double'] }];
+    if (p.kind === 'table') return [...PRICING.TABLE_SIZES.map((_, i) => ({ l: TABLE_LBL(i), path: ['table', prTab.table, i] })), { l: 'الطاولة الدائرية (120 سم)', path: ['table', 'round'] }];
+    return [{ l: `السعر (لكل ${PRICING.UNITS[p.unit]})`, path: ['simple', p.id] }];
+  }
+  function prMargin(path) {
+    const s = PRICING.val(getP(SALEP, path)), c = PRICING.val(getP(COSTP, path));
+    if (s == null || c == null) return { txt: '—', pct: '', cls: '' };
+    const p = s - c, pct = s ? Math.round((p / s) * 100) : 0;
+    return { txt: sar(p), pct: pct + '%', cls: p < 0 ? 'neg' : pct < 15 ? 'low' : 'ok' };
+  }
+  function prTable(p) {
+    const cell = (side, path) => { const v = getP(side === 'sale' ? SALEP : COSTP, path); return `<input class="input pr-in" type="number" inputmode="decimal" min="0" step="any" data-side="${side}" data-path='${JSON.stringify(path)}' value="${v == null ? '' : v}">`; };
+    const rows = prRows(p).map((r) => { const m = prMargin(r.path); return `<tr><th>${r.l}</th><td>${cell('cost', r.path)}</td><td>${cell('sale', r.path)}</td><td class="pr-m ${m.cls}">${m.txt}</td><td class="pr-pct ${m.cls}">${m.pct}</td></tr>`; }).join('');
+    const tabs = p.kind === 'sink'
+      ? `<div class="kc-chips pr-sub">${PRICING.SINK_TYPES.map((t, i) => `<button type="button" class="kc-chip ${prTab.sink === i ? 'on' : ''}" data-pr-sink="${i}">${t}</button>`).join('')}</div><p class="muted pr-hint">المغسلة بحوضين = سعر "داخلي" (مع رف أو بدون) + الحوض الثاني. الطول اللي بين مقاسين ياخذ سعر المقاس الأكبر.</p>`
+      : p.kind === 'table'
+        ? `<div class="kc-chips pr-sub">${PRICING.TABLE_TYPES.map(([k, t]) => `<button type="button" class="kc-chip ${prTab.table === k ? 'on' : ''}" data-pr-table="${k}">${t}</button>`).join('')}</div><p class="muted pr-hint">المقاس الخاص ياخذ سعر أصغر مقاس يدخل فيه.</p>`
+        : '';
+    return `${tabs}<div class="pr-scroll"><table class="pr-table"><thead><tr><th>البند</th><th>الكلفة</th><th>سعر البيع</th><th>الربح</th><th>%</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  function renderPricing(openId) {
+    const open = openId != null ? openId : [...document.querySelectorAll('#prList details[open]')].map((d) => d.dataset.id);
+    $('#prList').innerHTML = PRICING.products(SALEP).map((p) => `
+      <details class="panel pr-acc" data-id="${p.id}" ${[].concat(open).includes(p.id) ? 'open' : ''}>
+        <summary><b>${p.name}</b><small>${p.kind === 'sink' ? 'لكل مغسلة حسب الطول' : p.kind === 'table' ? 'لكل طاولة حسب المقاس' : 'لكل ' + PRICING.UNITS[p.unit]}</small>
+          ${p.custom ? `<button type="button" class="kc-x" data-pr-del="${p.id}" title="حذف المنتج">×</button>` : ''}</summary>
+        ${prTable(p)}
+      </details>`).join('');
+    $('#pcProducts').innerHTML = PRICING.products(SALEP).map((p) => `<button type="button" class="kc-chip" data-pc="${p.id}">${p.name}</button>`).join('');
+  }
+  async function loadPricing() {
+    if (prLoaded) return;
+    const [s, c] = await Promise.all([DoneAPI.getSettings(), DoneAPI.getCosts().catch(() => ({}))]);
+    SALEP = s.prices || {}; COSTP = c || {};
+    if (Number(s.porcelainPrice) > 0 && getP(SALEP, ['simple', 'porcelain']) == null) setP(SALEP, ['simple', 'porcelain'], Number(s.porcelainPrice));
+    prLoaded = true; renderPricing([]);
+    window.DoneCalc.setPrices(SALEP, COSTP);
+    showCalc('kitchen');
+  }
+  function showCalc(id) {
+    document.querySelectorAll('#pcProducts [data-pc]').forEach((b) => b.classList.toggle('on', b.dataset.pc === id));
+    window.DoneCalc.setPrices(SALEP, COSTP);
+    window.DoneCalc.show(id);
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('button[data-view="pricing"]')) loadPricing();
+    const tab = e.target.closest('[data-ptab]');
+    if (tab) {
+      document.querySelectorAll('[data-ptab]').forEach((b) => b.classList.toggle('on', b === tab));
+      document.querySelectorAll('[data-ppane]').forEach((p) => { p.hidden = p.dataset.ppane !== tab.dataset.ptab; });
+      if (tab.dataset.ptab === 'calc') { window.DoneCalc.setPrices(SALEP, COSTP); const on = $('#pcProducts .on'); showCalc(on ? on.dataset.pc : 'kitchen'); }
+    }
+    const pc = e.target.closest('[data-pc]'); if (pc) showCalc(pc.dataset.pc);
+    const st = e.target.closest('[data-pr-sink]'); if (st) { prTab.sink = +st.dataset.prSink; renderPricing(); }
+    const tt = e.target.closest('[data-pr-table]'); if (tt) { prTab.table = tt.dataset.prTable; renderPricing(); }
+    const del = e.target.closest('[data-pr-del]');
+    if (del) {
+      e.preventDefault();
+      const id = del.dataset.prDel, p = (SALEP.custom || []).find((x) => x.id === id);
+      if (p && confirm(`حذف "${p.name}" وأسعاره؟`)) {
+        SALEP.custom = SALEP.custom.filter((x) => x.id !== id);
+        if (SALEP.simple) delete SALEP.simple[id]; if (COSTP.simple) delete COSTP.simple[id];
+        prDirty = true; renderPricing();
+      }
+    }
+  });
+  $('#prList').addEventListener('input', (e) => {
+    const el = e.target.closest('.pr-in'); if (!el) return;
+    const path = JSON.parse(el.dataset.path);   // e.g. ["sink","120",1] / ["table","wood",3] / ["simple","marble"]
+    const raw = el.value.trim();
+    setP(el.dataset.side === 'sale' ? SALEP : COSTP, path, raw === '' ? null : Number(raw));
+    prDirty = true;
+    const row = el.closest('tr'), m = prMargin(path);
+    row.querySelector('.pr-m').textContent = m.txt; row.querySelector('.pr-m').className = 'pr-m ' + m.cls;
+    row.querySelector('.pr-pct').textContent = m.pct; row.querySelector('.pr-pct').className = 'pr-pct ' + m.cls;
+    $('#prSave').classList.add('pulse');
+  });
+  $('#prSave').addEventListener('click', async () => {
+    try {
+      await DoneAPI.saveSettings({ prices: SALEP });
+      await DoneAPI.saveCosts(COSTP);
+      prDirty = false; $('#prSave').classList.remove('pulse'); toast('تم حفظ الأسعار والكلف');
+      window.DoneCalc.setPrices(SALEP, COSTP);
+    } catch { toast('ما انحفظت الأسعار — سجّل دخولك من جديد وجرّب'); }
+  });
+  $('#prAdd').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('#prName').value.trim(); if (name.length < 2) return $('#prName').focus();
+    SALEP.custom = [...(SALEP.custom || []), { id: 'p' + Date.now().toString(36), name, unit: $('#prUnit').value }];
+    $('#prName').value = ''; prDirty = true; renderPricing(SALEP.custom[SALEP.custom.length - 1].id);
+    toast('انضاف المنتج — حط أسعاره واضغط حفظ');
+  });
+  window.addEventListener('beforeunload', (e) => { if (prDirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ================= SETTINGS ================= */
   $('#credForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('#credErr');
