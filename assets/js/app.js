@@ -46,7 +46,11 @@
     $('#quickGrid').innerHTML = SERVICES.map((s) => `
       <a href="#request" class="quick__item ${s.tone === 'featured' ? 'quick__item--featured' : ''}" data-preselect="${s.id}">
         <span class="quick__img"><img src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" loading="lazy"></span>
-        <span class="quick__label">${s[lang].t}</span>
+        <span class="quick__body">
+          <span class="quick__ico">${svg(s.icon)}</span>
+          <span class="quick__label">${s[lang].t}</span>
+          <span class="quick__chev" aria-hidden="true">${svg('arrow')}</span>
+        </span>
       </a>`).join('');
 
     observeReveal();

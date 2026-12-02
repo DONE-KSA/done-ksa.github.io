@@ -873,6 +873,42 @@ html[dir="rtl"] .gate__steps { direction: rtl; }
 .quick { padding: 1.1rem 1.2rem; }
 .quick__head { margin-bottom: .75rem; }
 
+/* Service cards in the Makarem layout: photo on top, round icon overlapping it,
+   name, small round arrow — full width under the hero, 6 per row (3 on tablet/phone). */
+.hero__grid > .quick { grid-column: 1 / -1; }
+.quick__grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.quick__item { flex: 0 0 calc((100% - 5 * 14px) / 6); background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-sm); text-align: start; align-items: stretch; transition: transform .25s, box-shadow .25s, border-color .25s; }
+.quick__item:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--gold); }
+.quick__img { aspect-ratio: auto; height: 96px; }
+.quick__body { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: -16px; padding: 10px 12px 12px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 14px 14px 0 0; flex: 1; }
+.quick__item .quick__ico { width: 36px; height: 36px; border-radius: 11px; margin-top: -24px; border: 2px solid #fff; background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #fff; box-shadow: 0 4px 12px rgba(168, 128, 60, .3); }
+.quick__item .quick__ico .ico { width: 18px; height: 18px; stroke-width: 1.8; }
+.quick__item:hover .quick__ico { background: linear-gradient(135deg, var(--gold-2), #7E5A22); color: #fff; }
+.quick__label { display: block; width: auto; min-height: 0; padding: 0 0 0 28px; justify-content: flex-start; font-size: .9rem; line-height: 1.3; color: var(--ink); }
+html[dir="rtl"] .quick__label { padding: 0 0 0 28px; }
+.quick__chev { position: absolute; inset-inline-end: 10px; bottom: 10px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid rgba(201, 164, 92, .4); color: var(--gold-2); }
+html[dir="ltr"] .quick__label { padding: 0 28px 0 0; }
+.quick__chev .ico { width: 13px; height: 13px; }
+html[dir="rtl"] .quick__chev .ico { transform: scaleX(-1); }
+.quick__item--featured { background: #fff; }
+.quick__item--featured .quick__body { background: var(--fill); }
+.quick__item--featured .quick__label { color: #fff; }
+.quick__item--featured .quick__ico { background: #fff; color: var(--gold-2); }
+@media (max-width: 1024px) {
+  .quick__item { flex-basis: calc((100% - 2 * 14px) / 3); }
+}
+@media (max-width: 920px) { .quick { max-width: none; } }
+@media (max-width: 600px) {
+  .quick__grid { gap: 8px; }
+  .quick__item { flex-basis: calc((100% - 2 * 8px) / 3); }
+  .quick__img { height: 64px; }
+  .quick__body { padding: 8px 8px 10px; }
+  .quick__item .quick__ico { width: 28px; height: 28px; margin-top: -20px; }
+  .quick__item .quick__ico .ico { width: 14px; height: 14px; }
+  .quick__label { font-size: .8rem; padding: 0 !important; }
+  .quick__chev { display: none; }
+}
+
 /* WhatsApp after submitting */
 .btn--wa { background: #1FAF5A; color: #fff; box-shadow: 0 10px 22px -10px rgba(31, 175, 90, .7); }
 .btn--wa:hover { background: #179A4E; transform: translateY(-2px); }
