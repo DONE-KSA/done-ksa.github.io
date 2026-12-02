@@ -344,6 +344,12 @@
     document.body.style.overflow = 'hidden';
     $('.req-modal__card').scrollTop = 0;
   }
+  // Other pages/tools (the kitchen calculator) use the same rule: name + mobile first, then continue
+  window.doneRequireSignIn = (next) => {
+    if (DoneAPI.customerSession()) next();
+    else showGate(next, 'request');
+  };
+
   function closeReq() {
     $('#request').hidden = true;
     if ($('#orders').hidden) document.body.style.overflow = '';

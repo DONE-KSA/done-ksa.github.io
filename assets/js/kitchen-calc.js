@@ -117,7 +117,12 @@
   }
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-open-calc]')) { e.preventDefault(); open(); return; }
+    // like every other service: the customer registers name + mobile before using the calculator
+    if (e.target.closest('[data-open-calc]')) {
+      e.preventDefault();
+      if (window.doneRequireSignIn) window.doneRequireSignIn(open); else open();
+      return;
+    }
     if (!$('#kCalc') || $('#kCalc').hidden) return;
     // only the × button closes it — a tap beside a field on a phone must not throw the measurements away
     if (e.target.closest('[data-close-calc]')) { close(); return; }
