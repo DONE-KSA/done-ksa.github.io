@@ -50,19 +50,21 @@ const svg = (name, cls = '') =>
   `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
 const SERVICES = [
-  { id: 'measure', icon: 'measure', tone: 'gold',
-    ar: { a: 'اطلب رفع المقاسات', t: 'رفع مقاسات الموقع', d: 'رفع مقاسات دقيق بأجهزة ليزر لأي منتج تريد تركيبه، مع مخطط واضح جاهز للتنفيذ.' },
-    en: { a: 'Book a site measurement', t: 'Site Measurement', d: 'Precise laser measurements for any product you plan to install, delivered as a clear, ready-to-build plan.' } },
-  { id: 'design', icon: 'design',
+  // merged card: site measurement + (optional) design before build, ticked inside the request
+  { id: 'measure', icon: 'measure', tone: 'gold', ownName: 'رفع مقاسات الموقع',
+    ar: { a: 'اطلب رفع مقاسات أو تصميم', t: 'رفع المقاسات والتصميم', d: 'رفع مقاسات دقيق بأجهزة ليزر لأي منتج تريد تركيبه، ومع طلب التصميم نصمّم موقعك قبل التنفيذ لتعتمده.' },
+    en: { a: 'Book measurement or design', t: 'Measurement & Design', d: 'Precise laser measurements for anything you plan to install, plus an optional design of your space before the build, for your approval.' } },
+  { id: 'design', icon: 'design', hidden: true, mergedInto: 'measure',
     ar: { a: 'اطلب تصميماً لموقعك', t: 'التصميم قبل التنفيذ', d: 'نصمّم موقعك قبل التركيب لتعتمده، ثم ننفّذ مطابقاً للتصميم تماماً.' },
     en: { a: 'Get a design for your space', t: 'Design Before Build', d: 'We design your space before installation for your approval, then execute it exactly as designed.' } },
-  { id: 'sink', icon: 'sink',
+  { id: 'sink', icon: 'sink', hidden: true, mergedInto: 'kitchen',
     ar: { a: 'اطلب تفصيل مغسلة', t: 'تفصيل مغاسل (رخام - بورسلان)', n: 'مع ألواح الفوم أو المارموكس لدعم قوة المغسلة', d: 'تفصيل مغاسل من الرخام أو البورسلان، مع ألواح الفوم أو المارموكس لدعم قوة المغسلة.' },
     en: { a: 'Order a custom sink', t: 'Custom Sinks (Marble - Porcelain)', n: 'With foam or Marmox boards to reinforce the sink', d: 'Custom marble or porcelain sinks, backed with foam or Marmox boards to reinforce the sink.' } },
-  { id: 'kitchen', icon: 'kitchen',
-    ar: { a: 'اطلب سطح مطبخ', t: 'تفصيل أسطح مطابخ + جزيرة (رخام - بورسلان)', n: 'مع ألواح الفوم أو المارموكس لدعم قوة السطح', d: 'تفصيل أسطح مطابخ وجزر من الرخام أو البورسلان، مع ألواح الفوم أو المارموكس لدعم قوة السطح.' },
-    en: { a: 'Order a kitchen countertop', t: 'Kitchen Countertops + Island (Marble - Porcelain)', n: 'With foam or Marmox boards to reinforce the top', d: 'Marble or porcelain kitchen countertops and islands, backed with foam or Marmox boards to reinforce the top.' } },
-  { id: 'table', icon: 'table',
+  // merged card: sinks + kitchen countertops + table tops (its calculator has a switch for the three)
+  { id: 'kitchen', icon: 'kitchen', ownName: 'تفصيل أسطح مطابخ + جزيرة',
+    ar: { a: 'اطلب مغسلة أو سطح', t: 'تفصيل مغاسل وأسطح مطابخ وأسطح طاولات', n: 'رخام أو بورسلان، مع ألواح الفوم أو المارموكس أو الخشب لدعم القوة', d: 'تفصيل مغاسل وأسطح مطابخ وجزر وأسطح طاولات من الرخام أو البورسلان، مع ألواح دعم لقوة السطح.' },
+    en: { a: 'Order a sink or a top', t: 'Sinks, Kitchen Countertops & Table Tops', n: 'Marble or porcelain, reinforced with foam, Marmox or wood boards', d: 'Custom sinks, kitchen countertops, islands and table tops in marble or porcelain, with support boards for strength.' } },
+  { id: 'table', icon: 'table', hidden: true, mergedInto: 'kitchen',
     ar: { a: 'اطلب سطح طاولة', t: 'أسطح طاولات (رخام - بورسلان)', n: 'مع ألواح خشب أو المارموكس لدعم قوة السطح', d: 'تفصيل أسطح طاولات من الرخام أو البورسلان، مع ألواح خشب أو المارموكس لدعم قوة السطح.' },
     en: { a: 'Order a table top', t: 'Table Tops (Marble - Porcelain)', n: 'With wood or Marmox boards to reinforce the top', d: 'Marble or porcelain table tops, backed with wood or Marmox boards to reinforce the top.' } },
   { id: 'cabinets', icon: 'cabinets',
@@ -77,7 +79,7 @@ const SERVICES = [
     en: { a: 'Book porcelain or marble installation', t: 'Porcelain & Marble Slab Installation', d: 'Porcelain and marble slabs for floors and walls, laid level with even joints and a clean finish.' } },
   // merged into the porcelain card on the site (its calculator has a porcelain / marble switch);
   // kept here for its own price per m², the admin lists and older requests
-  { id: 'marble', icon: 'marble', hidden: true,
+  { id: 'marble', icon: 'marble', hidden: true, mergedInto: 'porcelain',
     ar: { a: 'اطلب تركيب ألواح رخام', t: 'تركيب ألواح رخام', d: 'تركيب ألواح الرخام للأرضيات والجدران بمستويات دقيقة وتشطيب نظيف.' },
     en: { a: 'Book marble slab installation', t: 'Marble Slab Installation', d: 'Marble slabs for floors and walls, laid level with a clean finish.' } },
   { id: 'carpet', icon: 'carpet',
@@ -184,7 +186,7 @@ const I18N = {
     'f.name': 'الاسم الكامل', 'f.namePh': 'اسمك', 'f.phone': 'رقم الجوال', 'f.phonePh': '5XXXXXXXX',
     'f.email': 'البريد الإلكتروني (اختياري)', 'f.contact': 'طريقة التواصل المفضلة', 'c.call': 'اتصال', 'c.whatsapp': 'واتساب',
     'f.agree': 'أوافق على أن يتواصل معي فريق تمّ بخصوص هذا الطلب',
-    'btn.next': 'التالي', 'btn.back': 'السابق', 'btn.submit': 'إرسال الطلب', 'btn.edit': 'تعديل', 'btn.change': 'تغيير', 'f.savedLoc': 'نفس موقعك وطريقة تواصلك السابقة',
+    'btn.next': 'التالي', 'btn.back': 'السابق', 'btn.submit': 'إرسال الطلب', 'btn.edit': 'تعديل', 'btn.change': 'تغيير', 'f.addDesign': 'أضف طلب تصميم قبل التنفيذ', 'f.addDesignSub': 'نصمّم موقعك بعد رفع المقاسات لتعتمده قبل التركيب.','f.savedLoc': 'نفس موقعك وطريقة تواصلك السابقة',
     'rev.services': 'الخدمات', 'rev.project': 'المشروع', 'rev.location': 'الموقع والموعد', 'rev.contact': 'التواصل',
     'rev.designYes': 'مع تصميم قبل التنفيذ', 'rev.photos': 'صور',
     'err.services': 'اختر خدمة واحدة على الأقل', 'err.property': 'اختر نوع العقار', 'err.city': 'اختر المدينة',
@@ -263,7 +265,7 @@ const I18N = {
     'f.name': 'Full name', 'f.namePh': 'Your name', 'f.phone': 'Mobile number', 'f.phonePh': '5XXXXXXXX',
     'f.email': 'Email (optional)', 'f.contact': 'Preferred contact', 'c.call': 'Call', 'c.whatsapp': 'WhatsApp',
     'f.agree': 'I agree to be contacted by the DONE team about this request',
-    'btn.next': 'Next', 'btn.back': 'Back', 'btn.submit': 'Submit request', 'btn.edit': 'Edit', 'btn.change': 'Change', 'f.savedLoc': 'Your saved location & contact method',
+    'btn.next': 'Next', 'btn.back': 'Back', 'btn.submit': 'Submit request', 'btn.edit': 'Edit', 'btn.change': 'Change', 'f.addDesign': 'Add design before build', 'f.addDesignSub': 'We design your space after measuring, for your approval before installation.','f.savedLoc': 'Your saved location & contact method',
     'rev.services': 'Services', 'rev.project': 'Project', 'rev.location': 'Location & time', 'rev.contact': 'Contact',
     'rev.designYes': 'with design before build', 'rev.photos': 'photos',
     'err.services': 'Select at least one service', 'err.property': 'Choose a property type', 'err.city': 'Choose a city',

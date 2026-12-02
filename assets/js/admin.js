@@ -8,7 +8,10 @@
   const LOC = 'ar-SA-u-ca-gregory-nu-latn';
   const fmtDate = (d) => d ? new Date(d.length === 10 ? d + 'T00:00' : d).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) : '—';
   const fmtDT = (ts) => new Date(ts).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const svcById = (id) => SERVICES.find((s) => s.id === id);
+  // merged cards keep their own service name here (e.g. "تفصيل أسطح مطابخ + جزيرة", not the card's long name)
+  const svcById = (id) => { const s = SERVICES.find((x) => x.id === id); return s && s.ownName ? { ...s, ar: { ...s.ar, t: s.ownName } } : s; };
+  // a merged service counts as its card (sink → kitchen card) when matching the team's services
+  const svcRoot = (id) => { const s = SERVICES.find((x) => x.id === id); return (s && s.mergedInto) || id; };
   const city = (i) => (i === '' || i == null) ? '—' : CITIES.ar[i] || i;
   const PROPERTY = { villa: 'فيلا', apartment: 'شقة', commercial: 'تجاري', other: 'أخرى' };
   const MATERIAL = { marble: 'رخام طبيعي', porcelain: 'بورسلان', wood: 'خشب', aluminium: 'ألمنيوم', undecided: 'لم يقرر' };
@@ -232,7 +235,7 @@
     const d = r.data, day = r.schedule || d.date;
     return teams.map((t) => {
       const skills = t.skills || [];
-      let match = d.services.filter((s) => skills.includes(s)).length;
+      let match = d.services.filter((s) => skills.includes(s) || skills.map(svcRoot).includes(svcRoot(s))).length;
       // no services ticked for him: guess from his job text ("فني تركيب رخام" → marble)
       if (!match && t.lead) match = d.services.filter((s) => svcWords(s).some((w) => t.lead.includes(w))).length;
       const open = reqs.filter((x) => x.teamId === t.id && x.status < 4 && x.id !== r.id);

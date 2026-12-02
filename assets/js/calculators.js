@@ -477,8 +477,32 @@
     };
   }
 
-  // porcelain → the merged porcelain/marble calculator; marble alone stays for the admin page
-  const CALCS = { kitchen, sink, table, porcelain: slabs, marble };
+  // the site's "sinks, kitchen countertops & table tops" card: one calculator, the type picked at the top.
+  // the request ticks the service of the type picked (sink / kitchen / table)
+  const tops = (() => {
+    let m = 'kitchen';
+    const ALL = { sink, kitchen, table };
+    const c = () => ALL[m];
+    return {
+      get service() { return c().service; },
+      title: () => T('حاسبة المغاسل وأسطح المطابخ والطاولات', 'Sinks, Countertops & Table Tops Calculator'),
+      sub: () => c().sub(),
+      form: () => `<div class="kc-label">${T('شو بدك تفصّل؟', 'What are you ordering?')}</div>${chips([['sink', 'مغسلة', 'Sink'], ['kitchen', 'سطح مطبخ', 'Kitchen countertop'], ['table', 'سطح طاولة', 'Table top']], m, 'data-top-type')}${c().form()}`,
+      amount: (t) => c().amount(t),
+      svg: () => c().svg(),
+      issues: () => c().issues(),
+      sum: () => c().sum(),
+      note: () => c().note(),
+      text: () => c().text(),
+      click(el) { if (el.dataset.topType) { m = el.dataset.topType; return true; } return c().click(el); },
+      input: (el) => c().input(el),
+      change: (el) => c().change(el),
+    };
+  })();
+
+  // merged cards: kitchen → sinks/countertops/tables, porcelain → porcelain/marble.
+  // sink, table and marble alone stay for the admin page (one calculator per price)
+  const CALCS = { kitchen: tops, sink, table, porcelain: slabs, marble };
   const generics = {};
   const calcFor = (id) => CALCS[id] || generics[id] || (() => {
     const p = PRICING.products(SALE).find((x) => x.id === id);
@@ -522,6 +546,7 @@
     $('#kcTitle').textContent = cur.title();
     $('#kcSub').textContent = cur.sub();
     $('#kcForm').innerHTML = cur.form();
+    const o = $('#kcOrder'); if (o) o.dataset.preselect = cur.service;   // a merged calculator can change its service
     renderOut();
   }
   async function open(id) {

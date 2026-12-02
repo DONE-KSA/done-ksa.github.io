@@ -41,8 +41,10 @@
       </a>`).join('');
 
     const picked = getPicked();
-    $('#svcPick').innerHTML = SERVICES.filter((s) => !s.hidden).map((s) => `
-      <label>
+    // merged services (sink, table, design, marble) stay in the form so a calculator / the design
+    // option can tick them; they only show when ticked
+    $('#svcPick').innerHTML = SERVICES.map((s) => `
+      <label ${s.hidden && !picked.includes(s.id) ? 'hidden' : ''} ${s.hidden ? 'data-merged' : ''}>
         <input type="checkbox" name="services" value="${s.id}" ${picked.includes(s.id) ? 'checked' : ''}>
         <span class="opt"><img class="opt__img" src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" width="64" height="40"><span>${s[lang].t}</span></span>
       </label>`).join('');
@@ -84,8 +86,17 @@
   const getPicked = () => $$('input[name="services"]:checked').map((i) => i.value);
   const val = (n) => form.elements[n];
 
-  // measure / design: the service is already known, so the request starts at "location & date"
+  // measure (+ design): the service is already known, so the request starts at "location & date"
   const DIRECT = ['measure', 'design'];
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'addDesign') {
+      const d = form.querySelector('input[name="services"][value="design"]');
+      const m = form.querySelector('input[name="services"][value="measure"]');
+      if (d) d.checked = e.target.checked;
+      if (m && !m.checked && !e.target.checked) m.checked = true;   // never leave the request with nothing
+      syncPicks();
+    } else if (e.target.name === 'services') syncPicks();
+  });
   let firstStep = 1;
   // a returning customer (same mobile) keeps the location + contact method of the last request:
   // step 2 shows only the date, and step 3 (contact) is skipped
@@ -107,9 +118,18 @@
     showStep(step || firstStep);
   }
   const sessDetails = () => { const s = DoneAPI.customerSession(); return s ? DoneAPI.savedDetails(s.phone) : null; };
+  // merged services show in the list only when ticked; "measure" gets the design option in step 2
+  function syncPicks() {
+    $$('#svcPick label[data-merged]').forEach((l) => { l.hidden = !l.querySelector('input').checked; });
+    const d = form.querySelector('input[name="services"][value="design"]');
+    const show = getPicked().some((id) => id === 'measure' || id === 'design');
+    $('#designAddon').hidden = !show;
+    if (d) $('#addDesign').checked = d.checked;
+  }
   function showStep(n) {
     n = Math.min(Math.max(n, firstStep), lastStep);
     step = n;
+    syncPicks();
     $$('.wstep').forEach((f) => { f.hidden = +f.dataset.step !== n; });
     $$('#wizProgress li').forEach((li) => {
       const s = +li.dataset.step;
@@ -444,6 +464,7 @@
       resetForm();
       const box = form.querySelector(`input[name="services"][value="${pre.dataset.preselect}"]`);
       if (box) box.checked = true;
+      syncPicks();
       if (box && DIRECT.includes(pre.dataset.preselect)) { firstStep = 2; showStep(2); }
     } else if (e.target.closest('a[href="#request"]') && firstStep !== 1) { firstStep = 1; showStep(1); }
     const reqLink = e.target.closest('a[href="#request"]');
