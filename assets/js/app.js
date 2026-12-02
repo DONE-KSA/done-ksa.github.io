@@ -83,15 +83,21 @@
   const getPicked = () => $$('input[name="services"]:checked').map((i) => i.value);
   const val = (n) => form.elements[n];
 
+  // measure / design: the service is already known, so the request starts at "location & date"
+  const DIRECT = ['measure', 'design'];
+  let firstStep = 1;
   function showStep(n) {
+    n = Math.max(n, firstStep);
     step = n;
     $$('.wstep').forEach((f) => { f.hidden = +f.dataset.step !== n; });
     $$('#wizProgress li').forEach((li) => {
       const s = +li.dataset.step;
+      li.hidden = s < firstStep;
+      li.querySelector('i').textContent = s - firstStep + 1;
       li.classList.toggle('active', s === n);
       li.classList.toggle('done', s < n);
     });
-    $('#prevBtn').hidden = n === 1;
+    $('#prevBtn').hidden = n === firstStep;
     $('#nextBtn').hidden = n === TOTAL;
     $('#submitBtn').hidden = n !== TOTAL;
   }
@@ -175,6 +181,7 @@
     val('phone').value = s.phone || '';
   }
   function resetForm() {
+    firstStep = 1;
     form.reset();
     fillContact();
     photos.forEach((p) => URL.revokeObjectURL(p.url));
@@ -333,13 +340,14 @@
     const sess = DoneAPI.customerSession();
     if (!sess) { showGate(() => openReq(), 'request'); return; }   // name + mobile first, then choose the service
     fillContact();
-    if (!val('email').value) {
-      const last = (await DoneAPI.listCustomerRequests(sess.phone))[0];
-      if (last && last.data.email) val('email').value = last.data.email;
-    }
+    // open at once; the saved email (from an earlier request) fills in quietly afterwards
     $('#request').hidden = false;
     document.body.style.overflow = 'hidden';
     $('.req-modal__card').scrollTop = 0;
+    if (!val('email').value) {
+      const last = (await DoneAPI.listCustomerRequests(sess.phone).catch(() => []))[0];
+      if (last && last.data.email && !val('email').value) val('email').value = last.data.email;
+    }
   }
   // Other pages/tools (the kitchen calculator) use the same rule: name + mobile first, then continue
   window.doneRequireSignIn = (next) => {
@@ -394,7 +402,8 @@
       resetForm();
       const box = form.querySelector(`input[name="services"][value="${pre.dataset.preselect}"]`);
       if (box) box.checked = true;
-    }
+      if (box && DIRECT.includes(pre.dataset.preselect)) { firstStep = 2; showStep(2); }
+    } else if (e.target.closest('a[href="#request"]') && firstStep !== 1) { firstStep = 1; showStep(1); }
     const reqLink = e.target.closest('a[href="#request"]');
     if (reqLink) { e.preventDefault(); openReq(); }
     if (e.target.closest('[data-close-req]')) closeReq();
