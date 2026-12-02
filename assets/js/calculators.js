@@ -47,15 +47,19 @@
         const sides = P.sides.map((len, i) => field(`${esc(sideLabel(names[i]))} (${T('سم', 'cm')})`,
           `<span class="kc-inline">${numInput(`data-k-side="${i}"`, len)}${P.shape === 'pieces' && P.sides.length > 1 ? `<button type="button" class="kc-x" data-k-rmside="${i}" aria-label="${T('حذف', 'Remove')}">×</button>` : ''}</span>`)).join('');
         const sideOpts = names.map((nm, i) => [i, sideLabel(nm)]);
-        const cuts = P.cutouts.map((c, i) => `
-          <div class="kc-cut"><div class="kc-cut__head"><b>${c.kind === 'gas' ? T('فتحة غاز', 'Hob cutout') : T('فتحة مجلى', 'Sink cutout')}</b>
+        // the cutout sizes come from the admin's price page; the customer only picks one
+        const cuts = P.cutouts.map((c, i) => {
+          const sizes = PRICING.cutSizes(SALE, c.kind);
+          const sizeChips = `<div class="kc-chips">${sizes.map(([w, d], k) => `<button type="button" class="kc-chip ${c.w === w && c.d === d ? 'on' : ''}" data-k-cutsize="${i}:${k}"><span dir="ltr">${w}×${d}</span> ${T('سم', 'cm')}</button>`).join('')}</div>`;
+          return `
+          <div class="kc-cut"><div class="kc-cut__head"><b>${c.kind === 'gas' ? T('فتحة غاز', 'Hob cutout') : T('فتحة حوض', 'Sink cutout')}</b>
             <button type="button" class="kc-x" data-k-rmcut="${i}" aria-label="${T('حذف', 'Remove')}">×</button></div>
+            <span class="kc-cut__lbl">${T('مقاس الفتحة', 'Cutout size')}</span>${sizeChips}
             <div class="kc-cut__grid">
               ${P.sides.length > 1 ? field(T('على', 'On'), select(`data-k-cut="${i}" data-f="side"`, sideOpts, c.side)) : ''}
               ${field(fromBack(c.side) ? T('المسافة من الجدار الخلفي (سم)', 'From back wall (cm)') : T('المسافة من اليسار (سم)', 'From the left (cm)'), numInput(`data-k-cut="${i}" data-f="from"`, c.from))}
-              ${field(c.kind === 'gas' ? T('طول الفتحة (سم)', 'Cutout length (cm)') : T('عرض الفتحة (سم)', 'Cutout width (cm)'), numInput(`data-k-cut="${i}" data-f="w"`, c.w))}
-              ${c.kind === 'gas' ? field(T('عرض الفتحة (سم)', 'Cutout width (cm)'), numInput(`data-k-cut="${i}" data-f="d"`, c.d)) : ''}
-            </div></div>`).join('');
+            </div></div>`;
+        }).join('');
         return `
           <div class="kc-label">${T('شكل السطح', 'Countertop shape')}</div>${chips(SHAPES, P.shape, 'data-k-shape')}
           <div class="kc-row">
@@ -69,13 +73,18 @@
           <div class="kc-label">${T('جدران المطبخ', 'Kitchen walls')}</div>
           ${chips([['0', 'بدون جدران', 'No walls'], ['1', 'مع جدران (60 سم)', 'With walls (60 cm)']], P.walls ? '1' : '0', 'data-k-walls')}
           <div class="kc-label">${T('الفتحات', 'Cutouts')}</div>${cuts}
-          <div class="kc-adds"><button type="button" class="kc-add" data-k-addcut="sink">+ ${T('فتحة مجلى', 'Sink cutout')}</button>
+          <div class="kc-adds"><button type="button" class="kc-add" data-k-addcut="sink">+ ${T('فتحة حوض', 'Sink cutout')}</button>
             <button type="button" class="kc-add" data-k-addcut="gas">+ ${T('فتحة غاز', 'Hob cutout')}</button></div>`;
       },
-      amount: (t) => PRICING.kitchen(t, { meters: P.sides.reduce((a, b) => a + (b || 0), 0) / 100, walls: P.walls }),
+      amount: (t) => PRICING.kitchen(t, { meters: P.sides.reduce((a, b) => a + (b || 0), 0) / 100, walls: P.walls,
+        gas: P.cutouts.filter((c) => c.kind === 'gas').length, sinkCut: P.cutouts.filter((c) => c.kind === 'sink').length }),
       svg: () => window.kitchenPlanSvg(P),
       issues: () => window.kitchenPlanIssues(P),
-      sum: () => [[T('الطول الإجمالي', 'Total length'), `${fmt(P.sides.reduce((a, b) => a + (b || 0), 0) / 100)} ${T('متر طولي', 'linear m')}`], [T('عدد الأضلاع / القطع', 'Sides / pieces'), P.sides.length]],
+      sum: () => {
+        const g = P.cutouts.filter((c) => c.kind === 'gas').length, s = P.cutouts.length - g;
+        return [[T('الطول الإجمالي', 'Total length'), `${fmt(P.sides.reduce((a, b) => a + (b || 0), 0) / 100)} ${T('متر طولي', 'linear m')}`], [T('عدد الأضلاع / القطع', 'Sides / pieces'), P.sides.length]]
+          .concat(g ? [[T('فتحات الغاز', 'Hob cutouts'), g]] : [], s ? [[T('فتحات الحوض', 'Sink cutouts'), s]] : []);
+      },
       note: () => T('السعر يتحدد بعد اختيار الخامة ورفع المقاسات في الموقع.', 'The price is set once the material is chosen and the site is measured.'),
       text: () => window.kitchenPlanText(P),
       click(el) {
@@ -92,7 +101,12 @@
         } else if (el.dataset.kAddcut) {
           const kind = el.dataset.kAddcut, side = P.shape === 'U' ? 1 : 0, same = P.cutouts.filter((c) => c.side === side);
           const from = same.length ? same.reduce((a, c) => Math.max(a, c.from + c.w), 0) + 30 : (P.shape === 'U' || (P.shape === 'L' && P.corner === 'left') ? 80 : 40);
-          P.cutouts.push(kind === 'gas' ? { side, kind, from, w: 60, d: 48 } : { side, kind, from, w: 80 });
+          const [w, d] = PRICING.cutSizes(SALE, kind)[0];
+          P.cutouts.push({ side, kind, from, w, d });
+        } else if (el.dataset.kCutsize) {
+          const [i, k] = el.dataset.kCutsize.split(':').map(Number), c = P.cutouts[i];
+          const sz = c && PRICING.cutSizes(SALE, c.kind)[k];
+          if (sz) { c.w = sz[0]; c.d = sz[1]; }
         } else if (el.dataset.kRmcut) P.cutouts.splice(+el.dataset.kRmcut, 1);
         else return false;
         return true;

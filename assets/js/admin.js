@@ -529,7 +529,8 @@
   const TABLE_LBL = (i) => `${PRICING.TABLE_SIZES[i][0]} × ${PRICING.TABLE_SIZES[i][1]} سم`;
 
   function prRows(p) {
-    if (p.kind === 'kitchen') return [{ l: 'السطح (للمتر الطولي)', path: ['kitchen', 'lm'] }, { l: 'إضافة جدران المطبخ (للمتر الطولي)', path: ['kitchen', 'walls'] }];
+    if (p.kind === 'kitchen') return [{ l: 'السطح (للمتر الطولي)', path: ['kitchen', 'lm'] }, { l: 'إضافة جدران المطبخ (للمتر الطولي)', path: ['kitchen', 'walls'] },
+      { l: 'فتحة غاز (للفتحة)', path: ['kitchen', 'gas'] }, { l: 'فتحة حوض (للفتحة)', path: ['kitchen', 'sinkCut'] }];
     if (p.kind === 'sink') return [...PRICING.SINK_LENGTHS.map((L) => ({ l: `${L} × 55 × 25 سم`, path: ['sink', String(L), prTab.sink] })), { l: 'الحوض الثاني (إضافة للمغسلة بحوضين)', path: ['sink', 'double'] }];
     if (p.kind === 'table') return [...PRICING.TABLE_SIZES.map((_, i) => ({ l: TABLE_LBL(i), path: ['table', prTab.table, i] })), { l: 'الطاولة الدائرية (120 سم)', path: ['table', 'round'] }];
     return [{ l: `السعر (لكل ${PRICING.UNITS[p.unit]})`, path: ['simple', p.id] }];
@@ -548,7 +549,15 @@
       : p.kind === 'table'
         ? `<div class="kc-chips pr-sub">${PRICING.TABLE_TYPES.map(([k, t]) => `<button type="button" class="kc-chip ${prTab.table === k ? 'on' : ''}" data-pr-table="${k}">${t}</button>`).join('')}</div><p class="muted pr-hint">المقاس الخاص ياخذ سعر أصغر مقاس يدخل فيه.</p>`
         : '';
-    return `${tabs}<div class="pr-scroll"><table class="pr-table"><thead><tr><th>البند</th><th>الكلفة</th><th>سعر البيع</th><th>الربح</th><th>%</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    // kitchen: the cutout sizes the customer can pick from (width × depth in cm)
+    const cutField = (kind, label) => `<label class="pr-cut"><span>${label}</span>
+      <input class="input" data-cut-sizes="${kind}" dir="ltr" placeholder="60×48، 90×50" value="${PRICING.sizesTxt(PRICING.cutSizes(SALEP, kind))}"></label>`;
+    const cuts = p.kind === 'kitchen'
+      ? `<div class="pr-cuts"><b>مقاسات الفتحات (العميل يختار منها)</b>
+          ${cutField('gas', 'فتحة الغاز')}${cutField('sink', 'فتحة الحوض')}
+          <p class="muted pr-hint">اكتب كل مقاس طول×عرض بالسنتيمتر، وافصل بين المقاسات بفاصلة. مثال: 60×48، 90×50</p></div>`
+      : '';
+    return `${tabs}<div class="pr-scroll"><table class="pr-table"><thead><tr><th>البند</th><th>الكلفة</th><th>سعر البيع</th><th>الربح</th><th>%</th></tr></thead><tbody>${rows}</tbody></table></div>${cuts}`;
   }
   function renderPricing(openId) {
     const open = openId != null ? openId : [...document.querySelectorAll('#prList details[open]')].map((d) => d.dataset.id);
@@ -611,6 +620,14 @@
     }
   });
   $('#prList').addEventListener('input', (e) => {
+    const cs = e.target.closest('[data-cut-sizes]');
+    if (cs) {
+      const list = PRICING.parseSizes(cs.value);
+      cs.classList.toggle('invalid', !!cs.value.trim() && !list.length);
+      setP(SALEP, ['kitchen', 'cuts', cs.dataset.cutSizes], list.length ? list : null);
+      prDirty = true; $('#prSave').classList.add('pulse');
+      return;
+    }
     const el = e.target.closest('.pr-in'); if (!el) return;
     const path = JSON.parse(el.dataset.path);   // e.g. ["sink","120",1] / ["table","wood",3] / ["simple","marble"]
     const raw = el.value.trim();
@@ -620,6 +637,12 @@
     row.querySelector('.pr-m').textContent = m.txt; row.querySelector('.pr-m').className = 'pr-m ' + m.cls;
     row.querySelector('.pr-pct').textContent = m.pct; row.querySelector('.pr-pct').className = 'pr-pct ' + m.cls;
     $('#prSave').classList.add('pulse');
+  });
+  // new cutout sizes → refresh the calculator preview on this page
+  $('#prList').addEventListener('change', (e) => {
+    if (!e.target.closest('[data-cut-sizes]')) return;
+    const on = $('#pcProducts .on');
+    if (on && on.dataset.pc === 'kitchen') showCalc('kitchen'); else window.DoneCalc.setPrices(SALEP, COSTP);
   });
   $('#prSave').addEventListener('click', async () => {
     try {

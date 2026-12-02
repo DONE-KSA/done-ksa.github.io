@@ -341,6 +341,16 @@
   async function updateCount() {
     const sess = DoneAPI.customerSession();
     $('#custOut').hidden = !sess;   // "Sign out" shows only while a customer is signed in
+    // who is signed in: the name, or the mobile when there is no name
+    $('#custWho').hidden = !sess;
+    if (sess) {
+      const reg = (() => { try { return JSON.parse(localStorage.getItem('done.customers.v1')) || []; } catch { return []; } })();
+      const name = sess.name || ((reg.find((c) => c.phone === DoneAPI.normPhone(sess.phone)) || {}).name) || '';
+      const phone = '0' + DoneAPI.normPhone(sess.phone);
+      $('#custWhoTxt').textContent = name || phone;
+      $('#custWhoTxt').dir = name ? 'auto' : 'ltr';
+      $('#custWho').title = name ? `${name} · ${phone}` : phone;
+    }
     const n = sess ? (await DoneAPI.listCustomerRequests(sess.phone)).length : 0;
     const b = $('[data-orders-count]');
     b.textContent = n; b.hidden = !n;

@@ -1,7 +1,7 @@
 /* Kitchen countertop drawing (top view, to scale) — taken from the Makarem sales calculator (kitchen-plan.js),
    kitchen part only. plan = {shape:"straight"|"L"|"U"|"pieces", corner, sides:[cm], depth, edge, walls, wallH, cutouts:[{side,kind,from,w,d}]} */
 (function(){
-  var NAMES = {sink: "مجلى", gas: "غاز"};
+  var NAMES = {sink: "حوض", gas: "غاز"};
   var SHAPES = {straight: "مستقيم", L: "حرف L", U: "حرف U", pieces: "قطع منفصلة"};
   var esc = function(s){ return String(s==null? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
   var n = function(v){ return Math.round(v*10)/10; };
@@ -126,8 +126,8 @@
       list.forEach(function(c){
         var nm = NAMES[c.kind]||"فتحة";
         if(!(c.w>0)) out.push("اكتب " + (c.kind==="gas"? "طول" : "عرض") + " فتحة ال" + nm + ".");
-        else if(c.kind==="gas" && !(c.d>0)) out.push("اكتب عرض فتحة الغاز.");
-        else if(c.kind==="gas" && c.d > p.depth - 6) out.push("عرض فتحة الغاز (" + c.d + " سم) كبير على عمق السطح " + p.depth + " سم.");
+        else if(!(c.d>0)) out.push("اختر مقاس فتحة ال" + nm + ".");
+        else if(c.d > p.depth - 6) out.push("عرض فتحة ال" + nm + " (" + c.d + " سم) كبير على عمق السطح " + p.depth + " سم.");
         else if(c.from<0 || c.from + c.w > len) out.push("فتحة ال" + nm + " طالعة برا " + names[si] + " (" + len + " سم).");
         // on an L/U the corner square belongs to both sides: a cutout there would cross the other side
         else if((p.shape==="L" || p.shape==="U") && cornerHit(p, si, c)) out.push("فتحة ال" + nm + " داخلة بالزاوية، بعّدها عن الزاوية.");
@@ -187,7 +187,7 @@
     // 3) cutouts
     p.cutouts.forEach(function(c){
       var s = sides[c.side]; if(!s || !(c.w>0)) return;
-      var gas = c.kind==="gas" && c.d>0, cd = gas? Math.min(c.d, D - 4) : Math.min(D*0.7, c.kind==="gas"? 48 : 45), v1 = (D - cd)/2 - Math.min(E, D/6)/2;
+      var gas = c.d>0, cd = gas? Math.min(c.d, D - 4) : Math.min(D*0.7, c.kind==="gas"? 48 : 45), v1 = (D - cd)/2 - Math.min(E, D/6)/2;
       rect(s, c.from, c.from + c.w, v1, v1 + cd, 'rx="'+n(fs/3)+'" fill="#fff" stroke="#6d2023" stroke-width="'+n(fs/10)+'" stroke-dasharray="'+n(fs/2)+' '+n(fs/4)+'"');
       // name + size stay upright and inside the cutout, sized to fit it (bigger cutout = bigger text)
       var vert = s.d[0]===0, wide = vert? cd : c.w, tall = vert? c.w : cd;
@@ -224,7 +224,7 @@
       parts.push(names[si] + ": " + n(len) + " سم");
       p.cutouts.filter(function(c){ return c.side===si && c.w>0; }).sort(function(a,b){ return a.from-b.from; }).forEach(function(c){
         var ref = (p.shape==="L" && si===1) || (p.shape==="U" && si!==1) ? "من الجدار الخلفي" : "من اليسار";
-        parts.push("   فتحة " + (NAMES[c.kind]||"") + ": تبعد " + n(c.from) + " سم " + ref + (c.kind==="gas" && c.d>0? "، طولها " + n(c.w) + " سم وعرضها " + n(c.d) + " سم" : "، عرضها " + n(c.w) + " سم"));
+        parts.push("   فتحة " + (NAMES[c.kind]||"") + ": تبعد " + n(c.from) + " سم " + ref + (c.d>0? "، طولها " + n(c.w) + " سم وعرضها " + n(c.d) + " سم" : "، عرضها " + n(c.w) + " سم"));
       });
     });
     if(p.sides.length > 1) parts.push("المجموع: " + n(total) + " سم طولي");

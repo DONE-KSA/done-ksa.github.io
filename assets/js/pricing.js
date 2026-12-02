@@ -3,7 +3,8 @@
      sale prices  → public table "settings", key "prices"   (customers see them in the calculators)
      cost prices  → admin-only table "admin_settings", key "costs"
    {
-     kitchen: { lm, walls },                       // per linear metre; walls = extra per linear metre
+     kitchen: { lm, walls, gas, sinkCut, cuts },   // per linear metre; walls = extra per linear metre;
+                                                   // gas / sinkCut = per cutout; cuts = allowed cutout sizes (sale doc)
      sink:    { "60": [a,b,c,d], …, double },      // per sink by length; columns = SINK_TYPES; double = 2nd basin extra
      table:   { wood: [7], thick: [7], round },    // per table by size (TABLE_SIZES)
      simple:  { porcelain: n, marble: n, … },      // one price per unit (m² / linear m / piece)
@@ -35,12 +36,23 @@ const PRICING = (() => {
   }
 
   /* ---- amount for one job (null = no price set) ---- */
-  function kitchen(t, { meters, walls }) {
+  function kitchen(t, { meters, walls, gas = 0, sinkCut = 0 }) {
     const lm = val(t && t.kitchen && t.kitchen.lm);
     if (lm == null || !(meters > 0)) return null;
     const w = walls ? val(t.kitchen.walls) || 0 : 0;
-    return meters * (lm + w);
+    return meters * (lm + w) + gas * (val(t.kitchen.gas) || 0) + sinkCut * (val(t.kitchen.sinkCut) || 0);
   }
+  // cutout sizes the admin allows (sale doc: kitchen.cuts = { gas: [[w,d],…], sink: [[w,d],…] }), in cm
+  const CUT_DEF = { gas: [[60, 48]], sink: [[80, 45]] };
+  function cutSizes(t, kind) {
+    const l = t && t.kitchen && t.kitchen.cuts && t.kitchen.cuts[kind];
+    const ok = Array.isArray(l) ? l.filter((s) => Array.isArray(s) && s[0] > 0 && s[1] > 0) : [];
+    return ok.length ? ok : CUT_DEF[kind];
+  }
+  // "60×48، 90×50" → [[60,48],[90,50]]
+  const parseSizes = (txt) => String(txt || '').split(/[,،;\n]+/).map((s) => s.trim().match(/^(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)$/))
+    .filter(Boolean).map((m) => [+m[1], +m[2]]);
+  const sizesTxt = (l) => (l || []).map(([w, d]) => `${w}×${d}`).join('، ');
   // sink: the next length up; two basins = the same type's price (inner/outer, shelf or not) + the 2nd basin extra
   function sink(t, { length, type }) {
     const L = SINK_LENGTHS.find((l) => l >= length);
@@ -64,5 +76,5 @@ const PRICING = (() => {
     return p == null || !(qty > 0) ? null : p * qty;
   }
 
-  return { VAT, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, sink, table, simple, val };
+  return { VAT, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val };
 })();

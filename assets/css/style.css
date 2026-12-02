@@ -1009,3 +1009,14 @@ body.no-scroll { overflow: hidden; }
 .loc-known p{margin:.15rem 0 0;font-size:.95rem;overflow-wrap:anywhere}
 .loc-known button{flex:none;background:none;border:1px solid currentColor;border-radius:999px;padding:.35rem .9rem;font:inherit;font-size:.85rem;cursor:pointer}
 #locFields[hidden]{display:none}
+/* signed-in customer: name (or mobile) next to "Sign out" */
+.cust-who[hidden]{display:none}
+.cust-who{max-width:9.5rem}
+.cust-who #custWhoTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media (max-width:420px){.cust-who{max-width:8.2rem;padding-inline:.55rem}.cust-who .ico,.cust-who [data-icon]{display:none}}
+
+/* kitchen cutouts: size picked from the admin's list */
+.kc-cut__lbl{display:block;font-size:.85rem;opacity:.75;margin:.35rem 0 .3rem}
+.pr-cuts{margin-top:1rem;display:grid;gap:.6rem}
+.pr-cut{display:grid;gap:.25rem}
+.pr-cut span{font-size:.9rem}
