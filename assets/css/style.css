@@ -1000,6 +1000,50 @@ body.no-scroll { overflow: hidden; }
 .kc__sum > div.low { background: #FFF4E5; } .kc__sum > div.low b { color: #8A4B08; }
 .kc__sum > div.neg { background: #FDECEC; } .kc__sum > div.neg b { color: #B3261E; }
 .kc__svg[hidden] { display: none; }
+/* price ticket (Makarem layout): sale price per unit, labour lines, totals with VAT */
+#kcTicket { display: grid; gap: .75rem; }
+#kcTicket:empty { display: none; }
+.kt { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; display: grid; gap: .8rem; font-variant-numeric: tabular-nums; }
+.kt--empty { color: #8A4B08; background: #FFF4E5; border-color: #F5D9B0; font-size: .86rem; }
+.kt__head { display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; align-items: baseline; }
+.kt__head span { color: var(--ink-soft); font-size: .95rem; }
+.kt__head b { font-size: 1.15rem; color: var(--ink); white-space: nowrap; }
+.kt__head small { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+.kt__lines { margin: 0; display: grid; gap: .45rem; border-top: 1px dashed var(--line); padding-top: .7rem; }
+.kt__lines > div { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+.kt__lines dt { color: var(--ink-soft); font-size: .88rem; }
+.kt__lines dt small { display: block; color: var(--muted); font-size: .76rem; direction: rtl; }
+.kt__lines dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.kt__tot { background: var(--gold-soft); border-radius: 12px; padding: .8rem .95rem; display: grid; gap: .45rem; }
+.kt__tot > div { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+.kt__tot span { color: var(--ink-soft); font-size: .9rem; }
+.kt__tot b { white-space: nowrap; }
+.kt__tot .big { border-top: 1px solid var(--line); padding-top: .55rem; margin-top: .1rem; }
+.kt__tot .big { flex-wrap: wrap; }
+.kt__tot .big span { color: var(--ink); font-weight: 700; font-size: 1rem; white-space: nowrap; }
+.kt__tot .big b { margin-inline-start: auto; }
+.kt__tot .big b { font-size: 1.6rem; color: var(--gold-2); }
+@media (max-width: 480px) {
+  .kt { padding: .85rem .9rem; }
+  .kt__tot span { white-space: nowrap; font-size: .84rem; }
+  .kt__tot .big span { font-size: .92rem; }
+  .kt__tot .big b { font-size: 1.3rem; }
+}
+/* admin: cost vs sale */
+.kt-cmp { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; display: grid; gap: .6rem; font-variant-numeric: tabular-nums; }
+.kt-cmp h4 { margin: 0; font-size: 1rem; }
+.kt-cmp__scroll { overflow-x: auto; }
+.kt-cmp table { width: 100%; border-collapse: collapse; font-size: .84rem; min-width: 560px; }
+.kt-cmp th, .kt-cmp td { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: start; white-space: nowrap; }
+.kt-cmp thead th { color: var(--ink-soft); font-weight: 600; font-size: .78rem; }
+.kt-cmp thead .grp th { text-align: center; border-bottom: 0; color: var(--gold-2); }
+.kt-cmp tbody th { font-weight: 600; white-space: normal; }
+.kt-cmp tfoot th, .kt-cmp tfoot td { font-weight: 700; border-bottom: 0; }
+.kt-cmp td.pf { color: #1B7A3A; font-weight: 700; }
+.kt-cmp td.neg { color: #B3261E; }
+.kt-cmp__sum { border-radius: 10px; padding: .55rem .8rem; font-size: .9rem; background: #FFF4E5; color: #8A4B08; }
+.kt-cmp__sum.ok { background: #E7F6EC; color: #1B7A3A; }
+.kt-cmp__sum.neg { background: #FDECEC; color: #B3261E; }
 /* returning customer: saved location + contact */
 .loc-known{display:flex;align-items:center;gap:.75rem;padding:.85rem 1rem;border:1px solid var(--line,#e5e5e5);border-radius:14px;background:var(--surface);margin-bottom:1rem}
 .loc-known[hidden]{display:none}

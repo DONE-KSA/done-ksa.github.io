@@ -90,5 +90,46 @@ const PRICING = (() => {
     return p == null || !(qty > 0) ? null : p * qty;
   }
 
-  return { VAT, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
+  /* ---- the same amounts as price lines (labour only, no item code):
+     [{ k, en, q, u, p }] = label, quantity, unit (m2 / lm / pc), price per unit; null = no price set.
+     The calculators show them as a price ticket; the admin compares the sale lines with the cost lines. ---- */
+  const L = (k, en, q, u, p) => ({ k, en, q, u, p });
+  function kitchenLines(t, { meters, walls, gas = 0, sinkCut = 0 }) {
+    const lm = val(t && t.kitchen && t.kitchen.lm);
+    if (lm == null || !(meters > 0)) return null;
+    const out = [L('أجور تفصيل وتركيب السطح', 'Countertop labour', meters, 'lm', lm)];
+    if (walls) out.push(L('أجور الجدران', 'Walls labour', meters, 'lm', val(t.kitchen.walls)));
+    if (gas) out.push(L('أجور فتحة الغاز', 'Hob cutout labour', gas, 'pc', val(t.kitchen.gas)));
+    if (sinkCut) out.push(L('أجور فتحة الحوض', 'Sink cutout labour', sinkCut, 'pc', val(t.kitchen.sinkCut)));
+    return out;
+  }
+  function sinkLines(t, { length, type }) {
+    const len = SINK_LENGTHS.find((l) => l >= length);
+    if (!len || !t || !t.sink) return null;
+    const dbl = type.includes('حوضين'), shelf = type.includes('مع رف'), outer = !type.includes('داخلي');
+    const base = val((t.sink[len] || [])[(outer ? 2 : 0) + (shelf ? 1 : 0)]);
+    if (base == null) return null;
+    const out = [L(`أجور تفصيل مغسلة ${len} سم`, `Sink labour (${len} cm)`, 1, 'pc', base)];
+    if (dbl) out.push(L('أجور الحوض الثاني', 'Second basin labour', 1, 'pc', val(t.sink.double)));
+    return out;
+  }
+  function tableLines(t, a) {
+    const p = table(t, a);
+    return p == null ? null : [L('أجور تفصيل سطح الطاولة', 'Table top labour', 1, 'pc', p)];
+  }
+  function simpleLines(t, id, qty, unit, name, en) {
+    const p = val(t && t.simple && t.simple[id]);
+    return p == null || !(qty > 0) ? null : [L(`أجور ${name}`, `${en || name} labour`, qty, unit || SIMPLE_UNITS[id] || 'pc', p)];
+  }
+  function typedLines(t, id, type, m2, name, en) {
+    const c = TYPED[id];
+    if (!c || !(m2 > 0)) return null;
+    const p = val(t && t[c.key] && t[c.key][type]);
+    if (p != null) return [L(`أجور تركيب ${name}`, `${en || name} installation labour`, m2, 'm2', p)];
+    return simpleLines(t, id, m2, 'm2', `تركيب ${name}`, `${en || name} installation`);
+  }
+  // an extra line without a price (p = null) counts as 0, like before
+  const linesTotal = (l) => (l ? l.reduce((a, x) => a + x.q * (x.p || 0), 0) : null);
+
+  return { VAT, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
 })();

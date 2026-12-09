@@ -21,7 +21,6 @@
 
   // sale prices (public, from the admin's price page), cost prices (admin page only), and admin mode
   let SALE = {}, COST = null, ADMIN = false, loaded = false;
-  const money = (v) => `${fmt(v, 0)} ${T('ر.س', 'SAR')}`;
   async function loadSale() {
     if (loaded || typeof DoneAPI === 'undefined' || !DoneAPI.getSettings) return;   // DoneAPI is a global const, not on window
     const s = await DoneAPI.getSettings(); loaded = true;
@@ -79,7 +78,7 @@
           <div class="kc-adds"><button type="button" class="kc-add" data-k-addcut="sink">+ ${T('فتحة حوض', 'Sink cutout')}</button>
             <button type="button" class="kc-add" data-k-addcut="gas">+ ${T('فتحة غاز', 'Hob cutout')}</button></div>`;
       },
-      amount: (t) => PRICING.kitchen(t, { meters: P.sides.reduce((a, b) => a + (b || 0), 0) / 100, walls: P.walls,
+      lines: (t) => PRICING.kitchenLines(t, { meters: P.sides.reduce((a, b) => a + (b || 0), 0) / 100, walls: P.walls,
         gas: P.cutouts.filter((c) => c.kind === 'gas').length, sinkCut: P.cutouts.filter((c) => c.kind === 'sink').length }),
       svg: () => window.kitchenPlanSvg(P),
       issues: () => window.kitchenPlanIssues(P),
@@ -88,7 +87,7 @@
         return [[T('الطول الإجمالي', 'Total length'), `${fmt(P.sides.reduce((a, b) => a + (b || 0), 0) / 100)} ${T('متر طولي', 'linear m')}`], [T('عدد الأضلاع / القطع', 'Sides / pieces'), P.sides.length]]
           .concat(g ? [[T('فتحات الغاز', 'Hob cutouts'), g]] : [], s ? [[T('فتحات الحوض', 'Sink cutouts'), s]] : []);
       },
-      note: () => T('السعر يتحدد بعد اختيار الخامة ورفع المقاسات في الموقع.', 'The price is set once the material is chosen and the site is measured.'),
+      note: () => T('السعر أجور العمل فقط. السعر النهائي يتأكد بعد رفع المقاسات في الموقع.', 'The price is labour only. The final price is confirmed after measuring on site.'),
       text: () => window.kitchenPlanText(P),
       click(el) {
         if (el.dataset.kShape) {
@@ -191,11 +190,11 @@
           <div class="kc-label">${T('مكان الحوض', 'Basin position')}</div>${basins}
           <div class="kc-row">${field(T('الخلاط', 'Faucet'), select('data-s-faucet', [['top', T('فتحة خلاط على السطح (ورا الحوض)', 'Tap hole on the top (behind the basin)')], ['wall', T('الخلاط من الجدار (بدون فتحة)', 'Wall-mounted tap (no hole)')]], S.faucet))}</div>`;
       },
-      amount: (t) => PRICING.sink(t, { length: S.length, type: S.type }),
+      lines: (t) => PRICING.sinkLines(t, { length: S.length, type: S.type }),
       svg: () => window.sinkPlanSvg(S),
       issues: () => window.sinkPlanIssues(S),
       sum: () => [[T('المقاس', 'Size'), `${S.length} × 55 × 25 ${T('سم', 'cm')}`], [T('عدد الأحواض', 'Basins'), count()], [T('الرف', 'Shelf'), S.type.includes('مع رف') ? T('مع رف', 'Yes') : T('بدون رف', 'No')]],
-      note: () => T('مع ألواح الفوم أو المارموكس لدعم قوة المغسلة. السعر يتحدد بعد اختيار الخامة.', 'Backed with foam or Marmox boards. The price is set once the material is chosen.'),
+      note: () => T('مع ألواح الفوم أو المارموكس لدعم قوة المغسلة. السعر أجور العمل فقط.', 'Backed with foam or Marmox boards. The price is labour only.'),
       text: () => window.sinkPlanText(S),
       click(el) {
         if (!el.dataset.sType) return false;
@@ -277,7 +276,7 @@
               ${field(T('مقاس خاص: العرض (اختياري)', 'Custom width (optional)'), numInput('data-t-w placeholder="100"', S.W || ''))}
             </div>`}`;
       },
-      amount: (t) => { const [L, W] = dims(); return PRICING.table(t, { shape: S.shape, type: S.type, L, W }); },
+      lines: (t) => { const [L, W] = dims(); return PRICING.tableLines(t, { shape: S.shape, type: S.type, L, W }); },
       svg: svgTop,
       issues() {
         if (S.shape === 'round') return [];
@@ -290,7 +289,7 @@
         const [L, W] = dims();
         return [[T('المقاس النهائي', 'Final size'), `${L} × ${W}${S.type === 'thick' ? ' × 4.5' : ''} ${T('سم', 'cm')}`], [T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`]];
       },
-      note: () => T('السعر يتحدد بعد اختيار الخامة (رخام أو بورسلان).', 'The price is set once the material (marble or porcelain) is chosen.'),
+      note: () => T('السعر أجور العمل فقط، والخامة (رخام أو بورسلان) حسب اختيارك.', 'The price is labour only; the material (marble or porcelain) is up to you.'),
       text() {
         const [L, W] = dims();
         return `مقاس الطاولة: ${shapeName()} · ${typeName()} · دعم ${S.support === 'wood' ? 'ألواح خشب' : 'مارموكس'}\nالمقاس: ${L} × ${W}${S.type === 'thick' ? ' × 4.5' : ''} سم · المساحة ${fmt(area())} م²`;
@@ -365,7 +364,7 @@
           <div class="kc-label">${T('المكان', 'The space')}</div>${rooms}
           <button type="button" class="kc-add" data-p-addroom>+ ${T('مساحة ثانية', 'Another area')}</button>`;
       },
-      amount: (t) => PRICING.simple(t, o.id, area()),
+      lines: (t) => PRICING.simpleLines(t, o.id, area(), 'm2', `تركيب ${o.nameAr}`, `${o.nameAr === 'رخام' ? 'Marble' : 'Porcelain'} installation`),
       svg: svgRooms,
       issues() {
         const [w, l] = slabDims(), out = [];
@@ -424,7 +423,7 @@
         ? T('اكتب مقاس البلاطة بالسنتيمتر، وطول وعرض المكان بالمتر، وشوف المساحة وعدد البلاطات والسعر.', 'Enter the tile size in cm and the size of the space in metres, and see the area, tile count and price.')
         : T('اختر مقاس اللوح، واكتب طول وعرض المكان بالمتر، وشوف المساحة وعدد الألواح والسعر.', 'Pick the slab size, enter the size of the space in metres, and see the area, slab count and price.')),
       form: () => `<div class="kc-label">${T('الخامة', 'Material')}</div>${chips([['porcelain', 'بورسلان', 'Porcelain'], ['marble', 'رخام', 'Marble']], m, 'data-p-mat')}${c().form()}`,
-      amount: (t) => c().amount(t),
+      lines: (t) => c().lines(t),
       svg: () => c().svg(),
       issues: () => c().issues(),
       sum: () => c().sum(),
@@ -454,7 +453,7 @@
             <div class="kc-cut__grid">${field(T('الطول (متر)', 'Length (m)'), numInput(`data-g-room="${i}" data-f="L"`, r.L))}${field(T('العرض (متر)', 'Width (m)'), numInput(`data-g-room="${i}" data-f="W"`, r.W))}</div></div>`).join('')}
           <button type="button" class="kc-add" data-g-add>+ ${T('مساحة ثانية', 'Another area')}</button>`;
       },
-      amount: (t) => PRICING.simple(t, p.id, qty()),
+      lines: (t) => PRICING.simpleLines(t, p.id, qty(), p.unit, p.name, p.en),
       svg: () => '',
       issues: () => (qty() > 0 ? [] : [T('اكتب الكمية.', 'Enter the quantity.')]),
       sum: () => [[T('الكمية', 'Quantity'), `${fmt(qty())} ${unitTxt()}`]],
@@ -517,7 +516,7 @@
           <div class="kc-label">${T('المكان', 'The space')}</div>${rooms}
           <button type="button" class="kc-add" data-f-addroom>+ ${T('مساحة ثانية', 'Another area')}</button>`;
       },
-      amount: (t) => PRICING.typed(t, o.id, S.type, area()),
+      lines: (t) => PRICING.typedLines(t, o.id, S.type, area(), typeName(false), typeName(true)),
       svg: svgRooms,
       issues: () => (area() > 0 ? [] : [T('اكتب طول وعرض المكان بالمتر.', 'Enter the length and width of the space in metres.')]),
       sum: () => [[T(o.typeAr, o.typeEn), typeName(EN())], [T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`],
@@ -566,7 +565,7 @@
       title: () => T('حاسبة المغاسل وأسطح المطابخ والطاولات', 'Sinks, Countertops & Table Tops Calculator'),
       sub: () => c().sub(),
       form: () => `<div class="kc-label">${T('شو بدك تفصّل؟', 'What are you ordering?')}</div>${chips([['sink', 'مغسلة', 'Sink'], ['kitchen', 'سطح مطبخ', 'Kitchen countertop'], ['table', 'سطح طاولة', 'Table top']], m, 'data-top-type')}${c().form()}`,
-      amount: (t) => c().amount(t),
+      lines: (t) => c().lines(t),
       svg: () => c().svg(),
       issues: () => c().issues(),
       sum: () => c().sum(),
@@ -592,23 +591,77 @@
   // modal on the site, or inline on the admin page (same element ids, no #kCalc there)
   const visible = () => { const m = $('#kCalc'); return m ? !m.hidden : !!$('#kcForm'); };
 
-  // price lines under the summary: customers see the sale price; the admin also sees cost and profit
-  function priceRows() {
-    if (!cur.amount) return [];
-    const s = cur.amount(SALE), rows = [];
-    if (s != null) {
-      rows.push([T('السعر (غير شامل الضريبة)', 'Price (excl. VAT)'), money(s), 'price']);
-      rows.push([T('شامل الضريبة 15%', 'Incl. 15% VAT'), money(s * (1 + PRICING.VAT)), 'price']);
-    } else if (ADMIN) rows.push([T('سعر البيع', 'Sale price'), T('ما انحط سعر بيع', 'not set'), 'low']);
-    if (ADMIN) {
-      const c = COST ? cur.amount(COST) : null;
-      rows.push([T('الكلفة', 'Cost'), c != null ? money(c) : T('ما انحطت كلفة', 'not set'), c != null ? '' : 'low']);
-      if (s != null && c != null) {
-        const p = s - c, pct = s ? Math.round((p / s) * 100) : 0;
-        rows.push([T('الربح', 'Profit'), `${money(p)} · ${pct}%`, p < 0 ? 'neg' : pct < 15 ? 'low' : 'ok']);
-      }
+  /* ---- price ticket (same layout as the Makarem calculator, labour only — no item code):
+     sale price per unit, the labour lines, then total excl. VAT / VAT / total incl. VAT.
+     The admin also gets the cost vs sale comparison under it. ---- */
+  const lines = (t) => (cur && cur.lines && t ? cur.lines(t) : null);
+  const PER = { m2: ['للمتر المربع', 'per m²'], lm: ['للمتر الطولي', 'per linear m'], pc: ['للقطعة', 'per piece'] };
+  const unitShort = (u) => T(PRICING.UNITS[u] || '', PRICING.UNIT_EN[u] || '');
+  const sar = (v) => `${fmt(v)} ${T('ر.س', 'SAR')}`;
+  const lineName = (x) => (EN() ? x.en : x.k);
+  const qtyTxt = (x) => `${fmt(x.q)} ${unitShort(x.u)}`;
+  const pctTxt = (p, s) => (s > 0 ? `${Math.round((p / s) * 100)}%` : '');
+
+  function ticket() {
+    if (!cur.lines) return '';
+    const L = lines(SALE);
+    if (!L) {
+      // no sale price yet (or no quantity): the customer sees nothing, the admin a hint
+      return ADMIN ? `<div class="kt kt--empty">${T('ما في سعر بيع محفوظ لهالبند، أو ما انكتبت الكمية.', 'No sale price saved for this item, or no quantity yet.')}</div>` : '';
     }
-    return rows;
+    const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT, main = L[0];
+    return `<div class="kt" aria-live="polite">
+      <div class="kt__head"><span>${T('سعر البيع (غير شامل الضريبة)', 'Sale price (excl. VAT)')}</span><b>${sar(main.p)}</b>
+        <small>${T(PER[main.u][0], PER[main.u][1])} · ${T('أجور العمل', 'labour')}</small></div>
+      <dl class="kt__lines">${L.filter((x) => x.p != null).map((x) => `<div><dt>${esc(lineName(x))}<small>${esc(qtyTxt(x))} × ${esc(sar(x.p))}</small></dt><dd>${esc(sar(x.q * x.p))}</dd></div>`).join('')}</dl>
+      <div class="kt__tot">
+        <div><span>${T('الإجمالي (غير شامل الضريبة)', 'Total (excl. VAT)')}</span><b>${sar(ex)}</b></div>
+        <div><span>${T('ضريبة القيمة المضافة', 'VAT')} ${PRICING.VAT * 100}%</span><b>${sar(vat)}</b></div>
+        <div class="big"><span>${T('الإجمالي شامل الضريبة', 'Total incl. VAT')}</span><b>${sar(ex + vat)}</b></div>
+      </div></div>`;
+  }
+
+  // admin only: each labour line with its sale and cost, per unit and for the quantity
+  function compare() {
+    if (!ADMIN || !cur.lines) return '';
+    const S = lines(SALE), C = COST ? lines(COST) : null, base = S || C;
+    if (!base) return '';
+    const cell = (v, cls = '') => `<td class="${cls}${v != null && v < 0 ? ' neg' : ''}">${v == null ? '–' : fmt(v)}</td>`;
+    let tS = 0, tC = 0, okS = !!S, okC = !!C;
+    const rows = base.map((_, i) => {
+      const s = S && S[i], c = C && C[i], q = (s || c).q;
+      const sp = s ? s.p : null, cp = c ? c.p : null;
+      if (sp != null) tS += q * sp; else okS = false;
+      if (cp != null) tC += q * cp; else okC = false;
+      const up = sp != null && cp != null ? sp - cp : null, tp = up != null ? up * q : null;
+      return `<tr><th>${esc(lineName(s || c))}</th><td>${esc(qtyTxt(s || c))}</td>${cell(sp)}${cell(cp)}${cell(up, 'pf')}
+        ${cell(sp != null ? sp * q : null)}${cell(cp != null ? cp * q : null)}${cell(tp, 'pf')}<td class="pf">${up != null ? pctTxt(up, sp) : ''}</td></tr>`;
+    }).join('');
+    const tp = okS && okC ? tS - tC : null;
+    const cls = tp == null ? '' : tp < 0 ? 'neg' : tS && tp / tS < 0.15 ? 'low' : 'ok';
+    return `<div class="kt-cmp">
+      <h4>${T('المقارنة بين الكلفة وسعر البيع', 'Cost vs sale price')}</h4>
+      <div class="kt-cmp__scroll"><table>
+        <thead><tr class="grp"><th colspan="2"></th><th colspan="3">${T('للوحدة', 'Per unit')}</th><th colspan="4">${T('للكمية', 'For the quantity')}</th></tr>
+          <tr><th>${T('البند', 'Item')}</th><th>${T('الكمية', 'Qty')}</th><th>${T('البيع', 'Sale')}</th><th>${T('الكلفة', 'Cost')}</th><th>${T('الربح', 'Profit')}</th>
+          <th>${T('البيع', 'Sale')}</th><th>${T('الكلفة', 'Cost')}</th><th>${T('الربح', 'Profit')}</th><th>%</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><th colspan="5">${T('الإجمالي (غير شامل الضريبة)', 'Total (excl. VAT)')}</th>${cell(okS ? tS : null)}${cell(okC ? tC : null)}${cell(tp, 'pf')}<td class="pf">${tp != null ? pctTxt(tp, tS) : ''}</td></tr></tfoot>
+      </table></div>
+      <div class="kt-cmp__sum ${cls}">${tp == null
+        ? esc(!okS ? T('ناقص سعر البيع لبند أو أكثر — حطه بجدول الأسعار.', 'A sale price is missing — set it in the price table.') : T('ناقص الكلفة لبند أو أكثر — حطها بجدول الأسعار.', 'A cost is missing — set it in the price table.'))
+        : `${T('الربح', 'Profit')}: <b>${esc(sar(tp))}</b> · ${pctTxt(tp, tS)} ${T('من سعر البيع', 'of the sale price')}`}</div>
+    </div>`;
+  }
+
+  // the price as text, for the request notes
+  function priceText() {
+    const L = lines(SALE);
+    if (!L) return '';
+    const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT;
+    return ['', 'السعر (أجور العمل، غير شامل الضريبة):',
+      ...L.filter((x) => x.p != null).map((x) => `   ${x.k}: ${fmt(x.q)} ${PRICING.UNITS[x.u]} × ${fmt(x.p)} = ${fmt(x.q * x.p)} ر.س`),
+      `الإجمالي غير شامل الضريبة: ${fmt(ex)} ر.س`, `ضريبة القيمة المضافة ${PRICING.VAT * 100}%: ${fmt(vat)} ر.س`, `الإجمالي شامل الضريبة: ${fmt(ex + vat)} ر.س`].join('\n');
   }
 
   function renderOut() {
@@ -616,7 +669,10 @@
     $('#kcSvg').hidden = !$('#kcSvg').innerHTML;
     const issues = cur.issues();
     $('#kcWarn').innerHTML = issues.map((s) => `<li>${esc(s)}</li>`).join('');
-    $('#kcSum').innerHTML = [...cur.sum(), ...priceRows()].map(([k, v, cls]) => `<div class="${cls || ''}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+    $('#kcSum').innerHTML = cur.sum().map(([k, v, cls]) => `<div class="${cls || ''}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+    let tk = $('#kcTicket');
+    if (!tk) { tk = document.createElement('div'); tk.id = 'kcTicket'; $('#kcSum').after(tk); }
+    tk.innerHTML = issues.length ? '' : ticket() + compare();
     $('#kcNote').textContent = cur.note();
     const o = $('#kcOrder'); if (o) o.classList.toggle('is-disabled', issues.length > 0);
   }
@@ -658,8 +714,7 @@
     // "Order with these measurements": app.js (which runs first) has reset the form, ticked the service
     // and opened the request; put the details (and the price shown) in the notes.
     if (e.target.closest('#kcOrder')) {
-      const s = cur.amount ? cur.amount(SALE) : null;
-      const text = cur.text() + (s != null ? `\nالسعر التقريبي: ${fmt(s, 0)} ر.س (غير شامل الضريبة)` : '');
+      const text = cur.text() + priceText();
       close();
       const notes = document.getElementById('notes'); if (notes) notes.value = text;
       return;
