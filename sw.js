@@ -1,5 +1,5 @@
 /* DONE | طھظ…ظ‘ â€” service worker: makes the site installable and usable offline */
-const CACHE = 'done-v37';
+const CACHE = 'done-v38';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './assets/css/style.css', './assets/js/data.js', './assets/js/api.js', './assets/js/app.js',
@@ -20,8 +20,11 @@ self.addEventListener('activate', (e) => {
 // Network first, fall back to cache (keeps content fresh, works offline)
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // same-site files: ask the server every time (GitHub Pages lets the browser keep them 10 minutes,
+  // so an update wouldn't show right away); "no-cache" still uses the copy when it hasn't changed
+  const same = new URL(e.request.url).origin === location.origin;
   e.respondWith(
-    fetch(e.request)
+    (same ? fetch(e.request.url, { cache: 'no-cache' }) : fetch(e.request))
       .then((res) => {
         if (res.ok && new URL(e.request.url).origin === location.origin) {
           const copy = res.clone();
