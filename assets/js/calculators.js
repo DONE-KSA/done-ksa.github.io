@@ -20,11 +20,11 @@
   const select = (attrs, opts, cur) => `<select class="input" ${attrs}>${opts.map(([v, txt]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(txt)}</option>`).join('')}</select>`;
 
   // sale prices (public, from the admin's price page), cost prices (admin page only), and admin mode
-  let SALE = {}, COST = null, ADMIN = false, loaded = false;
+  let SALE = PRICING.withDefaults({}), COST = null, ADMIN = false, loaded = false;   // Makarem labour prices until the saved ones load
   async function loadSale() {
     if (loaded || typeof DoneAPI === 'undefined' || !DoneAPI.getSettings) return;   // DoneAPI is a global const, not on window
     const s = await DoneAPI.getSettings(); loaded = true;
-    SALE = s.prices || {};
+    SALE = PRICING.withDefaults(s.prices);
     // the first version kept one porcelain price on its own
     if (Number(s.porcelainPrice) > 0 && !(SALE.simple && SALE.simple.porcelain >= 0)) SALE = { ...SALE, simple: { ...(SALE.simple || {}), porcelain: Number(s.porcelainPrice) } };
   }
@@ -607,7 +607,8 @@
     const L = lines(SALE);
     if (!L) {
       // no sale price yet (or no quantity): the customer sees nothing, the admin a hint
-      return ADMIN ? `<div class="kt kt--empty">${T('ما في سعر بيع محفوظ لهالبند، أو ما انكتبت الكمية.', 'No sale price saved for this item, or no quantity yet.')}</div>` : '';
+      return ADMIN ? `<div class="kt kt--empty">${T('ما في سعر بيع محفوظ لهالبند، أو ما انكتبت الكمية.', 'No sale price saved for this item, or no quantity yet.')}</div>`
+        : `<div class="kt kt--empty">${T('سعر هالخدمة بيتحدد بعد رفع المقاسات — اطلبها وبنتواصل معك بالسعر.', 'The price for this is set after measuring — order it and we will send you the price.')}</div>`;
     }
     const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT, main = L[0];
     return `<div class="kt" aria-live="polite">
@@ -696,7 +697,7 @@
 
   /* admin page: DoneCalc.setPrices(sale, cost) then DoneCalc.show(productId) into its inline calculator */
   window.DoneCalc = {
-    setPrices(sale, cost) { SALE = sale || {}; COST = cost || {}; ADMIN = true; loaded = true; Object.keys(generics).forEach((k) => delete generics[k]); if (cur && $('#kcForm')) renderOut(); },
+    setPrices(sale, cost) { SALE = PRICING.withDefaults(sale); COST = cost || {}; ADMIN = true; loaded = true; Object.keys(generics).forEach((k) => delete generics[k]); if (cur && $('#kcForm')) renderOut(); },
     show(id) { cur = calcFor(id); if (cur) renderAll(); },
   };
 

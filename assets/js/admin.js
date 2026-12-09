@@ -647,7 +647,7 @@
   async function loadPricing() {
     if (prLoaded) return;
     const [s, c] = await Promise.all([DoneAPI.getSettings(), DoneAPI.getCosts().catch(() => ({}))]);
-    SALEP = s.prices || {}; COSTP = c || {};
+    SALEP = PRICING.withDefaults(s.prices); COSTP = c || {};   // Makarem labour prices fill what was never saved
     if (Number(s.porcelainPrice) > 0 && getP(SALEP, ['simple', 'porcelain']) == null) setP(SALEP, ['simple', 'porcelain'], Number(s.porcelainPrice));
     prLoaded = true; renderPricing([]);
     window.DoneCalc.setPrices(SALEP, COSTP);

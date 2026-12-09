@@ -26,6 +26,31 @@ const PRICING = (() => {
 
   const val = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : null);
 
+  /* default labour SALE prices = the Makarem calculator's labour prices (calc.html DATA).
+     Used wherever the admin hasn't saved a price; a saved price always wins. */
+  const MK_SINK = { 60: [1031, 1378, 953, 1300], 80: [1086, 1474, 1002, 1390], 100: [1298, 1770, 1202, 1674],
+    120: [1384, 1998, 1280, 1894], 140: [1947, 2648, 1796, 2497], 160: [2187, 2985, 2015, 2813],
+    180: [2429, 3302, 2235, 3109], 200: [2779, 3653, 2570, 3443], 220: [3011, 3906, 2779, 3673],
+    240: [3285, 4264, 3025, 4004], 260: [3465, 4643, 3187, 4365], 280: [3858, 5233, 3546, 4921], 300: [4037, 5505, 3707, 5175] };
+  const DEFAULT_SALE = {
+    kitchen: { lm: 800, walls: 150 },
+    sink: { ...MK_SINK, 90: MK_SINK[100], double: 300 },   // Makarem has no 90 cm: it takes the next size up
+    table: { wood: [737.5, 825, 912.5, 1000, 1137.5, 1612.5, 1750], thick: [700, 700, 1175, 1450, 1575, 2100, 2100], round: 300 },
+  };
+  // saved sale prices on top of the defaults (deep, per value; arrays per cell)
+  function withDefaults(sale) {
+    const merge = (d, s) => {
+      if (Array.isArray(d)) return d.map((x, i) => (s && val(s[i]) != null ? s[i] : x));
+      if (d && typeof d === 'object') {
+        const out = { ...(s && typeof s === 'object' ? s : {}) };
+        Object.keys(d).forEach((k) => { out[k] = merge(d[k], s && s[k]); });
+        return out;
+      }
+      return val(s) != null ? s : d;
+    };
+    return merge(DEFAULT_SALE, sale || {});
+  }
+
   /* every priced product: the site's services + the admin's own products */
   function products(sale) {
     const list = (typeof SERVICES !== 'undefined' ? SERVICES : []).map((s) => ({
@@ -131,5 +156,5 @@ const PRICING = (() => {
   // an extra line without a price (p = null) counts as 0, like before
   const linesTotal = (l) => (l ? l.reduce((a, x) => a + x.q * (x.p || 0), 0) : null);
 
-  return { VAT, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
+  return { VAT, DEFAULT_SALE, withDefaults, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
 })();
