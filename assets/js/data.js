@@ -117,7 +117,7 @@ const PHOTOS = {
   marble: 'assets/img/photos/marble.jpg', // photo-1786673211682-3653b8a424e5
   carpet: 'assets/img/photos/carpet.jpg', // photo-1761053130711-2515ef532bb5
   parquet: 'assets/img/photos/parquet.jpg', // photo-1761053133165-0f3acdaf1770
-  mosaic: 'assets/img/photos/mosaic.jpg', // photo-1623675779731-0dbca9380cc4
+  mosaic: 'assets/img/photos/mosaic.jpg', // photo-1708919268852-7e55fa1a6f42
   grass: 'assets/img/photos/grass.jpg', // photo-1715934750401-64a6159a9913
   ads: 'assets/img/photos/ads.jpg', // photo-1786891099665-a93cb4683517
 };
