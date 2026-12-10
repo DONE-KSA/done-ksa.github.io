@@ -589,11 +589,13 @@
   const sar = (v) => (v == null ? '—' : Math.round(v).toLocaleString('en'));
   const TABLE_LBL = (i) => `${PRICING.TABLE_SIZES[i][0]} × ${PRICING.TABLE_SIZES[i][1]} سم`;
 
+  // one marble price per m² for sinks, countertops and table tops (the same row shows under each)
+  const MARBLE_ROW = { l: 'رخام (للمتر المربع) — مغاسل وأسطح مطابخ وطاولات', path: ['stone', 'marble'] };
   function prRows(p) {
-    if (p.kind === 'kitchen') return [{ l: 'السطح (للمتر الطولي)', path: ['kitchen', 'lm'] }, { l: 'إضافة جدران المطبخ (للمتر الطولي)', path: ['kitchen', 'walls'] },
-      { l: 'فتحة غاز (للفتحة)', path: ['kitchen', 'gas'] }, { l: 'فتحة حوض (للفتحة)', path: ['kitchen', 'sinkCut'] }];
-    if (p.kind === 'sink') return [...PRICING.SINK_LENGTHS.map((L) => ({ l: `${L} × 55 × 25 سم`, path: ['sink', String(L), prTab.sink] })), { l: 'الحوض الثاني (إضافة للمغسلة بحوضين)', path: ['sink', 'double'] }];
-    if (p.kind === 'table') return [...PRICING.TABLE_SIZES.map((_, i) => ({ l: TABLE_LBL(i), path: ['table', prTab.table, i] })), { l: 'الطاولة الدائرية (120 سم)', path: ['table', 'round'] }];
+    if (p.kind === 'kitchen') return [{ l: 'بورسلان: السطح (للمتر الطولي)', path: ['kitchen', 'lm'] }, { l: 'بورسلان: إضافة جدران المطبخ (للمتر الطولي)', path: ['kitchen', 'walls'] },
+      { l: 'فتحة غاز (للفتحة)', path: ['kitchen', 'gas'] }, { l: 'فتحة حوض (للفتحة)', path: ['kitchen', 'sinkCut'] }, MARBLE_ROW];
+    if (p.kind === 'sink') return [...PRICING.SINK_LENGTHS.map((L) => ({ l: `${L} × 55 × 25 سم`, path: ['sink', String(L), prTab.sink] })), { l: 'الحوض الثاني (إضافة للمغسلة بحوضين)', path: ['sink', 'double'] }, MARBLE_ROW];
+    if (p.kind === 'table') return [...PRICING.TABLE_SIZES.map((_, i) => ({ l: TABLE_LBL(i), path: ['table', prTab.table, i] })), { l: 'الطاولة الدائرية (120 سم)', path: ['table', 'round'] }, MARBLE_ROW];
     if (p.kind === 'typed') { const c = PRICING.TYPED[p.id]; return c.types.map(([k, ar]) => ({ l: `${ar} (للمتر المربع)`, path: [c.key, k] })); }
     return [{ l: `السعر (لكل ${PRICING.UNITS[p.unit]})`, path: ['simple', p.id] }];
   }
@@ -647,7 +649,7 @@
   async function loadPricing() {
     if (prLoaded) return;
     const [s, c] = await Promise.all([DoneAPI.getSettings(), DoneAPI.getCosts().catch(() => ({}))]);
-    SALEP = PRICING.withDefaults(s.prices); COSTP = c || {};   // Makarem labour prices fill what was never saved
+    SALEP = PRICING.withDefaults(s.prices); COSTP = PRICING.withDefaults(c, PRICING.DEFAULT_COST);   // Makarem labour prices fill what was never saved
     if (Number(s.porcelainPrice) > 0 && getP(SALEP, ['simple', 'porcelain']) == null) setP(SALEP, ['simple', 'porcelain'], Number(s.porcelainPrice));
     prLoaded = true; renderPricing([]);
     window.DoneCalc.setPrices(SALEP, COSTP);
@@ -695,9 +697,15 @@
     const raw = el.value.trim();
     setP(el.dataset.side === 'sale' ? SALEP : COSTP, path, raw === '' ? null : Number(raw));
     prDirty = true;
-    const row = el.closest('tr'), m = prMargin(path);
-    row.querySelector('.pr-m').textContent = m.txt; row.querySelector('.pr-m').className = 'pr-m ' + m.cls;
-    row.querySelector('.pr-pct').textContent = m.pct; row.querySelector('.pr-pct').className = 'pr-pct ' + m.cls;
+    const m = prMargin(path);
+    // the same price can show in more than one table (marble): keep every copy in step
+    document.querySelectorAll('#prList .pr-in').forEach((x) => {
+      if (x.dataset.path !== el.dataset.path) return;
+      if (x !== el && x.dataset.side === el.dataset.side) x.value = el.value;
+      const row = x.closest('tr');
+      row.querySelector('.pr-m').textContent = m.txt; row.querySelector('.pr-m').className = 'pr-m ' + m.cls;
+      row.querySelector('.pr-pct').textContent = m.pct; row.querySelector('.pr-pct').className = 'pr-pct ' + m.cls;
+    });
     $('#prSave').classList.add('pulse');
   });
   // new cutout sizes → refresh the calculator preview on this page

@@ -80,6 +80,11 @@
       },
       lines: (t) => PRICING.kitchenLines(t, { meters: P.sides.reduce((a, b) => a + (b || 0), 0) / 100, walls: P.walls,
         gas: P.cutouts.filter((c) => c.kind === 'gas').length, sinkCut: P.cutouts.filter((c) => c.kind === 'sink').length }),
+      // marble: price per m² of the top (+ walls)
+      stone(t) {
+        const a = PRICING.MARBLE_AREA.kitchen(P.sides.reduce((x, y) => x + (y || 0), 0) / 100, P.depth, P.walls);
+        return PRICING.stoneLines(t, [['رخام السطح (مع الحافة الأمامية)', 'Marble top (with front edge)', a.top], ['رخام الجدران (60 سم)', 'Marble walls (60 cm)', a.walls]]);
+      },
       svg: () => window.kitchenPlanSvg(P),
       issues: () => window.kitchenPlanIssues(P),
       sum: () => {
@@ -191,6 +196,13 @@
           <div class="kc-row">${field(T('الخلاط', 'Faucet'), select('data-s-faucet', [['top', T('فتحة خلاط على السطح (ورا الحوض)', 'Tap hole on the top (behind the basin)')], ['wall', T('الخلاط من الجدار (بدون فتحة)', 'Wall-mounted tap (no hole)')]], S.faucet))}</div>`;
       },
       lines: (t) => PRICING.sinkLines(t, { length: S.length, type: S.type }),
+      // marble: price per m² — top, front, sides (+ shelf), and each inner basin on its own line
+      stone(t) {
+        const a = PRICING.MARBLE_AREA.sink(S.length, S.type, S.depth, S.height), shelf = S.type.includes('مع رف');
+        return PRICING.stoneLines(t, [
+          [`رخام المغسلة (السطح والواجهة والجوانب${shelf ? ' والرف' : ''})`, `Sink marble (top, front, sides${shelf ? ', shelf' : ''})`, a.body],
+          [a.basins === 2 ? 'رخام الحوضين' : 'رخام الحوض', a.basins === 2 ? 'Marble for the two basins' : 'Marble for the basin', a.basin]]);
+      },
       svg: () => window.sinkPlanSvg(S),
       issues: () => window.sinkPlanIssues(S),
       sum: () => [[T('المقاس', 'Size'), `${S.length} × 55 × 25 ${T('سم', 'cm')}`], [T('عدد الأحواض', 'Basins'), count()], [T('الرف', 'Shelf'), S.type.includes('مع رف') ? T('مع رف', 'Yes') : T('بدون رف', 'No')]],
@@ -277,6 +289,7 @@
             </div>`}`;
       },
       lines: (t) => { const [L, W] = dims(); return PRICING.tableLines(t, { shape: S.shape, type: S.type, L, W }); },
+      stone: (t) => PRICING.stoneLines(t, [[`رخام سطح الطاولة${S.type === 'thick' ? ' (مع حواف 4.5 سم)' : ''}`, 'Marble table top', area()]]),
       svg: svgTop,
       issues() {
         if (S.shape === 'round') return [];
@@ -556,6 +569,19 @@
 
   // the site's "sinks, kitchen countertops & table tops" card: one calculator, the type picked at the top.
   // the request ticks the service of the type picked (sink / kitchen / table)
+  // material for sinks / countertops / table tops: porcelain = the labour prices, marble = price per m² of marble
+  const MAT = { v: 'porcelain' };
+  const matChips = () => `<div class="kc-label">${T('الخامة', 'Material')}</div>${chips([['porcelain', 'بورسلان', 'Porcelain'], ['marble', 'رخام', 'Marble']], MAT.v, 'data-top-mat')}`;
+  const matLines = (calc, t) => (MAT.v === 'marble' ? calc.stone(t) : calc.lines(t));
+  const matText = (calc) => `الخامة: ${MAT.v === 'marble' ? 'رخام' : 'بورسلان'}\n${calc.text()}`;
+  const matNote = (calc) => (MAT.v === 'marble'
+    ? T('الرخام بينحسب بالمتر المربع حسب مساحة القطع. السعر النهائي يتأكد بعد رفع المقاسات في الموقع.', 'Marble is priced per m² of the pieces. The final price is confirmed after measuring on site.')
+    : calc.note());
+  const matClick = (el) => { if (!el.dataset.topMat) return false; MAT.v = el.dataset.topMat; return true; };
+  // admin page: sink and table alone, with the same material choice
+  const withMat = (calc) => ({ ...calc, form: () => matChips() + calc.form(), lines: (t) => matLines(calc, t), text: () => matText(calc), note: () => matNote(calc),
+    click: (el) => matClick(el) || calc.click(el) });
+
   const tops = (() => {
     let m = 'kitchen';
     const ALL = { sink, kitchen, table };
@@ -564,14 +590,14 @@
       get service() { return c().service; },
       title: () => T('حاسبة المغاسل وأسطح المطابخ والطاولات', 'Sinks, Countertops & Table Tops Calculator'),
       sub: () => c().sub(),
-      form: () => `<div class="kc-label">${T('شو بدك تفصّل؟', 'What are you ordering?')}</div>${chips([['sink', 'مغسلة', 'Sink'], ['kitchen', 'سطح مطبخ', 'Kitchen countertop'], ['table', 'سطح طاولة', 'Table top']], m, 'data-top-type')}${c().form()}`,
-      lines: (t) => c().lines(t),
+      form: () => `<div class="kc-label">${T('شو بدك تفصّل؟', 'What are you ordering?')}</div>${chips([['sink', 'مغسلة', 'Sink'], ['kitchen', 'سطح مطبخ', 'Kitchen countertop'], ['table', 'سطح طاولة', 'Table top']], m, 'data-top-type')}${matChips()}${c().form()}`,
+      lines: (t) => matLines(c(), t),
       svg: () => c().svg(),
       issues: () => c().issues(),
       sum: () => c().sum(),
-      note: () => c().note(),
-      text: () => c().text(),
-      click(el) { if (el.dataset.topType) { m = el.dataset.topType; return true; } return c().click(el); },
+      note: () => matNote(c()),
+      text: () => matText(c()),
+      click(el) { if (el.dataset.topType) { m = el.dataset.topType; return true; } return matClick(el) || c().click(el); },
       input: (el) => c().input(el),
       change: (el) => c().change(el),
     };
@@ -579,7 +605,7 @@
 
   // merged cards: kitchen → sinks/countertops/tables, porcelain → porcelain/marble.
   // sink, table and marble alone stay for the admin page (one calculator per price)
-  const CALCS = { kitchen: tops, sink, table, porcelain: slabs, marble, carpet: floor, grass };
+  const CALCS = { kitchen: tops, sink: withMat(sink), table: withMat(table), porcelain: slabs, marble, carpet: floor, grass };
   const generics = {};
   const calcFor = (id) => CALCS[id] || generics[id] || (() => {
     const p = PRICING.products(SALE).find((x) => x.id === id);
@@ -613,7 +639,7 @@
     const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT, main = L[0];
     return `<div class="kt" aria-live="polite">
       <div class="kt__head"><span>${T('سعر البيع (غير شامل الضريبة)', 'Sale price (excl. VAT)')}</span><b>${sar(main.p)}</b>
-        <small>${T(PER[main.u][0], PER[main.u][1])} · ${T('أجور العمل', 'labour')}</small></div>
+        <small>${T(PER[main.u][0], PER[main.u][1])} · ${main.stone ? T('رخام', 'marble') : T('أجور العمل', 'labour')}</small></div>
       <dl class="kt__lines">${L.filter((x) => x.p != null).map((x) => `<div><dt>${esc(lineName(x))}<small>${esc(qtyTxt(x))} × ${esc(sar(x.p))}</small></dt><dd>${esc(sar(x.q * x.p))}</dd></div>`).join('')}</dl>
       <div class="kt__tot">
         <div><span>${T('الإجمالي (غير شامل الضريبة)', 'Total (excl. VAT)')}</span><b>${sar(ex)}</b></div>
@@ -660,7 +686,7 @@
     const L = lines(SALE);
     if (!L) return '';
     const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT;
-    return ['', 'السعر (أجور العمل، غير شامل الضريبة):',
+    return ['', L[0].stone ? 'السعر (رخام بالمتر المربع، غير شامل الضريبة):' : 'السعر (أجور العمل، غير شامل الضريبة):',
       ...L.filter((x) => x.p != null).map((x) => `   ${x.k}: ${fmt(x.q)} ${PRICING.UNITS[x.u]} × ${fmt(x.p)} = ${fmt(x.q * x.p)} ر.س`),
       `الإجمالي غير شامل الضريبة: ${fmt(ex)} ر.س`, `ضريبة القيمة المضافة ${PRICING.VAT * 100}%: ${fmt(vat)} ر.س`, `الإجمالي شامل الضريبة: ${fmt(ex + vat)} ر.س`].join('\n');
   }
@@ -697,7 +723,7 @@
 
   /* admin page: DoneCalc.setPrices(sale, cost) then DoneCalc.show(productId) into its inline calculator */
   window.DoneCalc = {
-    setPrices(sale, cost) { SALE = PRICING.withDefaults(sale); COST = cost || {}; ADMIN = true; loaded = true; Object.keys(generics).forEach((k) => delete generics[k]); if (cur && $('#kcForm')) renderOut(); },
+    setPrices(sale, cost) { SALE = PRICING.withDefaults(sale); COST = PRICING.withDefaults(cost, PRICING.DEFAULT_COST); ADMIN = true; loaded = true; Object.keys(generics).forEach((k) => delete generics[k]); if (cur && $('#kcForm')) renderOut(); },
     show(id) { cur = calcFor(id); if (cur) renderAll(); },
   };
 

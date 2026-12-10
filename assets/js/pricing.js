@@ -35,10 +35,12 @@ const PRICING = (() => {
   const DEFAULT_SALE = {
     kitchen: { lm: 800, walls: 150 },
     sink: { ...MK_SINK, 90: MK_SINK[100], double: 300 },   // Makarem has no 90 cm: it takes the next size up
+    stone: { marble: 500 },   // marble sinks / countertops / table tops: per m² of marble
     table: { wood: [737.5, 825, 912.5, 1000, 1137.5, 1612.5, 1750], thick: [700, 700, 1175, 1450, 1575, 2100, 2100], round: 300 },
   };
   // saved sale prices on top of the defaults (deep, per value; arrays per cell)
-  function withDefaults(sale) {
+  const DEFAULT_COST = { stone: { marble: 300 } };
+  function withDefaults(sale, defs = DEFAULT_SALE) {
     const merge = (d, s) => {
       if (Array.isArray(d)) return d.map((x, i) => (s && val(s[i]) != null ? s[i] : x));
       if (d && typeof d === 'object') {
@@ -48,7 +50,7 @@ const PRICING = (() => {
       }
       return val(s) != null ? s : d;
     };
-    return merge(DEFAULT_SALE, sale || {});
+    return merge(defs, sale || {});
   }
 
   /* every priced product: the site's services + the admin's own products */
@@ -153,8 +155,26 @@ const PRICING = (() => {
     if (p != null) return [L(`أجور تركيب ${name}`, `${en || name} installation labour`, m2, 'm2', p)];
     return simpleLines(t, id, m2, 'm2', `تركيب ${name}`, `${en || name} installation`);
   }
+  /* marble (sinks / countertops / table tops): one price per m² of marble (stone.marble), areas as in the Makarem calculator */
+  const MARBLE_AREA = {
+    // top + front + two sides (+ shelf as big as the top) + each inner basin (bottom 45×35, walls 15 high = 0.3975 m²)
+    sink(length, type, depth = 55, height = 25) {
+      const shelf = type.includes('مع رف') ? length * depth : 0;
+      const body = (length * depth + length * height + 2 * depth * height + shelf) / 10000;
+      const basins = type.includes('داخلي') ? (type.includes('حوضين') ? 2 : 1) : 0;
+      return { body, basins, basin: basins * 0.3975 };
+    },
+    // the top with its 5 cm front edge; walls = 60 cm high along the same length
+    kitchen: (meters, depth, walls) => ({ top: (meters * (depth + 5)) / 100, walls: walls ? meters * 0.6 : 0 }),
+  };
+  // parts: [[labelAr, labelEn, m²], …]
+  function stoneLines(t, parts) {
+    const p = val(t && t.stone && t.stone.marble);
+    const list = parts.filter((x) => x[2] > 0);
+    return p == null || !list.length ? null : list.map(([k, en, m2]) => ({ ...L(k, en, Math.round(m2 * 100) / 100, 'm2', p), stone: true }));
+  }
   // an extra line without a price (p = null) counts as 0, like before
   const linesTotal = (l) => (l ? l.reduce((a, x) => a + x.q * (x.p || 0), 0) : null);
 
-  return { VAT, DEFAULT_SALE, withDefaults, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
+  return { VAT, DEFAULT_SALE, DEFAULT_COST, withDefaults, stoneLines, MARBLE_AREA, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
 })();
