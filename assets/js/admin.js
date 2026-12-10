@@ -295,7 +295,7 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
       <section class="dsec dsec--chat">
         <h4>${svg('chat')}المحادثة مع العميل وعرض السعر${d.source === 'calc' ? '<small class="chat-src">طلب من الحاسبة</small>' : ''}</h4>
         ${d.quote ? `<div class="quote-sum"><span>سعر الحاسبة: <b>${sarTxt(d.quote.ex)}</b> غير شامل الضريبة</span><span>شامل الضريبة: <b>${sarTxt(d.quote.inc)}</b></span></div>` : ''}
-        <div class="chat__list" id="aChat">${DoneChat.thread(r.chat, 'a')}</div>
+        <div class="chat__list" id="aChat">${DoneChat.thread(r.chat, 'a', r.id)}</div>
         <div class="chat-admin">
           <textarea class="input" id="aMsg" rows="2" maxlength="2000" placeholder="اكتب رد للعميل…"></textarea>
           <div class="chat-admin__row">
@@ -424,13 +424,13 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
     const r = reqs.find((x) => x.id === id);
     if (!fresh || !r || openId !== id || JSON.stringify(fresh.chat || []) === JSON.stringify(r.chat || [])) return;
     r.chat = fresh.chat || [];
-    $('#aChat').innerHTML = DoneChat.thread(r.chat, 'a'); chatSeen(r);
+    $('#aChat').innerHTML = DoneChat.thread(r.chat, 'a', r.id); chatSeen(r);
   }, 15000);
   $('#dBody').addEventListener('change', (e) => {
     if (e.target.id !== 'aPdf') return;
     const f = e.target.files[0];
     if (f && !/pdf$/i.test(f.type || f.name)) { toast('الملف لازم يكون PDF'); e.target.value = ''; }
-    else if (f && f.size > 10e6) { toast('الملف أكبر من 10 ميغا'); e.target.value = ''; }
+    else if (f && f.size > 5e6) { toast('الملف أكبر من 5 ميغا — صغّره وجرّب'); e.target.value = ''; }
     $('#aPdfName').textContent = e.target.files[0] ? e.target.files[0].name : '';
   });
   $('#dBody').addEventListener('click', async (e) => {
@@ -443,12 +443,12 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
         const up = file ? await DoneAPI.uploadQuote(r.id, file) : null;
         r.chat = await DoneAPI.adminSend(r.id, { text, file: up });
         $('#aMsg').value = ''; $('#aPdf').value = ''; $('#aPdfName').textContent = '';
-        $('#aChat').innerHTML = DoneChat.thread(r.chat, 'a'); chatSeen(r);
+        $('#aChat').innerHTML = DoneChat.thread(r.chat, 'a', r.id); chatSeen(r);
         if (up && r.status === 0) await DoneAPI.updateRequest(r.id, {}, 'إرسال عرض السعر للعميل');
         toast(up ? 'انبعت عرض السعر للعميل ✓' : 'انبعتت الرسالة ✓');
       } catch (err) {
         console.error(err);
-        toast(/chat|column|quotes|bucket|storage|404|400|403/i.test(String(err)) ? 'المحادثة لسا مش مفعّلة بقاعدة البيانات' : 'ما انبعتت — تحقق من الإنترنت وجرّب');
+        toast(/chat|column|quote|404|400|403/i.test(String(err)) ? 'المحادثة لسا مش مفعّلة بقاعدة البيانات' : 'ما انبعتت — تحقق من الإنترنت وجرّب');
       } finally { b.disabled = false; b.textContent = 'إرسال للعميل'; }
       return;
     }

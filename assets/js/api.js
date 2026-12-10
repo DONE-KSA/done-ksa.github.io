@@ -406,11 +406,17 @@ const DoneAPI = (() => {
       await rest(`requests?id=eq.${q(id)}`, { method: 'PATCH', body: { chat }, prefer: 'return=minimal' });
       return chat;
     },
+    // quotation PDFs live in the table "quote_files" (admin only); the customer gets one through get_quote (checks the mobile)
     async uploadQuote(id, file) {
-      const rand = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
-      const path = `${id}/${rand}.pdf`;
-      await storage(`object/quotes/${path}`, { method: 'POST', body: file, type: 'application/pdf' });
-      return { name: file.name, url: `${base}/storage/v1/object/public/quotes/${path}` };
+      const fid = 'Q-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+      const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(file); });
+      await rest('quote_files', { method: 'POST', body: { id: fid, request_id: id, name: file.name, data }, prefer: 'return=minimal' });
+      return { name: file.name, quote: fid };
+    },
+    async getQuote(reqId, fileId, phone) {
+      if (getTok()) { const [r] = await rest(`quote_files?select=name,data&id=eq.${q(fileId)}`); if (r) return r; }
+      const [r] = (await rpc('get_quote', { p_id: reqId, p_phone: L.normPhone(phone || ''), p_file: fileId })) || [];
+      return r || null;
     },
     async addNote(id, text) {
       const cur = await this.getRequest(id);

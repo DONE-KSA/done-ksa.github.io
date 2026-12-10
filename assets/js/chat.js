@@ -15,13 +15,13 @@
   const time = (at) => new Date(at).toLocaleString(EN() ? 'en-GB' : 'ar-SA-u-ca-gregory', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const safeUrl = (u) => (/^(https:\/\/|data:application\/pdf)/.test(String(u || '')) ? u : '#');
 
-  function thread(chat, me) {
+  function thread(chat, me, id = '') {
     if (!chat || !chat.length) return `<p class="chat__empty">${T('لسا ما في رسائل.', 'No messages yet.')}</p>`;
     return chat.map((m) => `
       <div class="chat__msg ${m.from === me ? 'me' : 'them'}">
         <small>${m.from === 'a' ? T('تمّ DONE', 'DONE') : T('العميل', 'Customer')} · ${esc(time(m.at))}</small>
         ${m.text ? `<p>${esc(m.text).replace(/\n/g, '<br>')}</p>` : ''}
-        ${m.file ? `<a class="chat__file" href="${esc(safeUrl(m.file.url))}" target="_blank" rel="noopener" download="${esc(m.file.name || 'quote.pdf')}">
+        ${m.file ? `<a class="chat__file" ${m.file.quote ? `href="#" data-quote="${esc(m.file.quote)}" data-req="${esc(id)}"` : `href="${esc(safeUrl(m.file.url))}" target="_blank" rel="noopener"`} download="${esc(m.file.name || 'quote.pdf')}">
           <span class="chat__pdf">PDF</span><span><b>${T('عرض السعر', 'Quotation')}</b><small>${esc(m.file.name || '')}</small></span></a>` : ''}
       </div>`).join('');
   }
@@ -64,7 +64,7 @@
     if (key !== last) {
       last = key;
       const list = $('#chatList');
-      list.innerHTML = thread(chat, 'c');
+      list.innerHTML = thread(chat, 'c', openId);
       list.scrollTop = list.scrollHeight;
     }
     seen(openId, chat, 'c');
@@ -90,7 +90,30 @@
     if (!document.querySelector('.gate:not([hidden]):not(#chatModal), .drawer:not([hidden])')) document.body.classList.remove('no-scroll');
   }
 
+  // a quotation PDF kept in the database: fetch it, then open it (a tab opened right away so phones don't block it)
+  async function openQuote(a) {
+    const w = window.open('', '_blank');
+    const small = a.querySelector('small'), was = small ? small.textContent : '';
+    if (small) small.textContent = T('جاري فتح الملف…', 'Opening the file…');
+    try {
+      const sess = DoneAPI.customerSession && DoneAPI.customerSession();
+      const f = await DoneAPI.getQuote(a.dataset.req, a.dataset.quote, sess ? sess.phone : '');
+      if (!f || !String(f.data).startsWith('data:application/pdf;base64,')) throw new Error('no file');
+      const bin = atob(f.data.split(',')[1]), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
+      if (w) w.location.href = url;
+      else { const d = document.createElement('a'); d.href = url; d.download = f.name || 'quote.pdf'; document.body.appendChild(d); d.click(); d.remove(); }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      console.warn(err); if (w) w.close();
+      alert(T('ما قدرنا نفتح الملف، جرّب مرة تانية.', 'Could not open the file, try again.'));
+    } finally { if (small) small.textContent = was; }
+  }
+
   document.addEventListener('click', (e) => {
+    const qa = e.target.closest('[data-quote]');
+    if (qa) { e.preventDefault(); openQuote(qa); return; }
     const o = e.target.closest('[data-open-chat]');
     if (o) { e.preventDefault(); open(o.dataset.openChat); return; }
     if (e.target.closest('[data-close-chat]')) close();
