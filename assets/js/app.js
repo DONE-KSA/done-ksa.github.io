@@ -703,7 +703,8 @@
   (function bgSlides() {
     const box = document.querySelector('.bg-slides');
     if (!box) return;
-    const IDS = ['kitchen', 'glass', 'porcelain', 'cabinets', 'sink', 'aluminium', 'table', 'carpet'];
+    // high-end interiors (Unsplash License), kept in assets/img/hero: -l = wide screens, -s = phones
+    const IDS = ['lux1', 'lux2', 'lux3', 'lux4', 'lux5', 'lux6', 'lux7', 'lux8', 'lux9'];
     const size = window.matchMedia('(max-width: 760px)').matches ? 's' : 'l';
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const src = (id) => `assets/img/hero/${id}-${size}.jpg`;
