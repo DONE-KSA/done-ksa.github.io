@@ -98,24 +98,25 @@ const SERVICES = [
     en: { a: 'Order advertising materials', t: 'Advertising & Promotional Materials', d: 'Lit and plain shop signs, stands and roll-ups, stickers and promotional print, installed.' } },
 ];
 
-// Photo per service — free photos from Unsplash (Unsplash License: free for commercial use, no attribution needed).
-// Best: replace them with real photos of your own projects. Put e.g. assets/img/services/kitchen.jpg
-// and change the line below to  kitchen: 'assets/img/services/kitchen.jpg'.
+// Photo per service: real photos from Unsplash (Unsplash License: free for commercial use, no attribution needed),
+// kept inside the site (assets/img/photos) so they load on any network. The Unsplash id of each is noted next to it.
+// Best: replace them with photos of your own projects (same file name, about 900×600).
 const PHOTOS = {
-  measure:   'https://images.unsplash.com/photo-1615974679600-665fb9468c4f', // worker measuring on site with tape + pencil
-  design:    'https://images.unsplash.com/photo-1646617747553-7d7ba714d80d', // designer with plans and colour samples
-  porcelain: 'https://images.unsplash.com/photo-1523413363574-c30aa1c2a516', // tiler setting a large white porcelain tile
-  sink:      'https://images.unsplash.com/photo-1756079664354-34944e001f6d', // marble vanity with double sinks
-  kitchen:   'https://images.unsplash.com/photo-1682888813913-e13f18692019', // kitchen with marble island
-  table:     'https://images.unsplash.com/photo-1730104231026-46e3cf7c3141', // dining room with marble table
-  parquet:   'https://images.unsplash.com/photo-1761053133165-0f3acdaf1770', // herringbone wood parquet
-  mosaic:    'https://images.unsplash.com/photo-1623675779731-0dbca9380cc4', // pool edge with mosaic tiles
-  aluminium: 'https://images.unsplash.com/photo-1758998256408-ab2c9fbec19b', // aluminium folding glass doors
-  cabinets:  'https://images.unsplash.com/photo-1600489000022-c2086d79f9d4', // kitchen with grey cabinets
-  marble:    'https://images.unsplash.com/photo-1786673211682-3653b8a424e5', // polished marble slab, grey and gold veins
-  carpet:    'https://images.unsplash.com/photo-1789352844477-7a8885ffeb17', // room with fitted carpet
-  grass:     'https://images.unsplash.com/photo-1774440602181-a8f2d598c04f', // vertical green wall
-  ads:       'https://images.unsplash.com/photo-1765052336947-e3672c065803', // glowing shop sign at night
+  measure: 'assets/img/photos/measure.jpg', // photo-1670511146782-8f52c5a7bd08
+  design: 'assets/img/photos/design.jpg', // photo-1646617747553-7d7ba714d80d
+  kitchen: 'assets/img/photos/kitchen.jpg', // photo-1772567732996-bc693c4a016c
+  sink: 'assets/img/photos/sink.jpg', // photo-1756079664354-34944e001f6d
+  table: 'assets/img/photos/table.jpg', // photo-1730104231026-46e3cf7c3141
+  cabinets: 'assets/img/photos/cabinets.jpg', // photo-1588854337236-6889d631faa8
+  aluminium: 'assets/img/photos/aluminium.jpg', // photo-1783125127082-3fb6c1bccd72
+  glass: 'assets/img/photos/glass.jpg', // photo-1584622650111-993a426fbf0a
+  porcelain: 'assets/img/photos/porcelain.jpg', // photo-1787539386490-4eeca293c066
+  marble: 'assets/img/photos/marble.jpg', // photo-1786673211682-3653b8a424e5
+  carpet: 'assets/img/photos/carpet.jpg', // photo-1761053130711-2515ef532bb5
+  parquet: 'assets/img/photos/parquet.jpg', // photo-1761053133165-0f3acdaf1770
+  mosaic: 'assets/img/photos/mosaic.jpg', // photo-1623675779731-0dbca9380cc4
+  grass: 'assets/img/photos/grass.jpg', // photo-1715934750401-64a6159a9913
+  ads: 'assets/img/photos/ads.jpg', // photo-1786891099665-a93cb4683517
 };
 // New services reuse the closest existing drawing as their offline fallback
 const FALLBACK_SVG = { glass: 'aluminium', cabinets: 'kitchen', marble: 'porcelain', carpet: 'parquet', grass: 'mosaic', ads: 'design' };
