@@ -1160,3 +1160,15 @@ html[lang="en"] .bg-slides::after { background: linear-gradient(to right, rgba(2
   .hero__text { padding: 1.1rem 1.1rem 1.2rem; border-radius: 20px; }
   .quick { margin-bottom: 30vh; }
 }
+
+/* v49: the cards sit at the bottom of the first screen, so the photo shows above them */
+.hero { align-items: flex-end; padding-top: 0; padding-bottom: 3.2rem; }
+.hero__grid { align-items: end; }
+@media (max-width: 1180px) {
+  .hero { min-height: 0; padding-top: 42vh; }
+  .quick { margin-bottom: 0; }
+}
+@media (max-width: 760px) {
+  .hero { padding-top: 34vh; padding-bottom: 1.5rem; }
+  .quick { margin-bottom: 0; }
+}
