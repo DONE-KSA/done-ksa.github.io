@@ -749,9 +749,72 @@
     };
   })();
 
+  /* ================= mosaic — same as the Makarem calculator: 30×30 cm sheets, labour per sheet by pattern =================
+     the customer gives the area (length × width in metres → sheets) or the number of sheets straight away */
+  const mosaic = (() => {
+    const M = PRICING.MOSAIC, SHEET = (M.size * M.size) / 10000;
+    const S = { type: M.types[0][0], by: 'area', rooms: [{ L: 2, W: 1.5 }], sheets: 20 };
+    const ty = () => M.types.find((t) => t[0] === S.type) || M.types[0];
+    const area = () => S.rooms.reduce((a, r) => a + (r.L || 0) * (r.W || 0), 0);
+    const sheets = () => (S.by === 'area' ? Math.ceil(area() / SHEET - 1e-9) : Math.max(0, Math.floor(S.sheets) || 0));
+    const pic = (t) => `assets/img/mosaic/${t[0]}.${t[3]}`;
+    function svg() {
+      // a 30×30 sheet of the pattern picked, next to the count
+      const n = sheets();
+      if (!n) return '';
+      return `<div class="mz-prev"><img src="${pic(ty())}" alt=""><div><b>${n}</b><span>${T('حبة 30×30 سم', 'sheets of 30×30 cm')}</span><small>${fmt(n * SHEET)} ${T('م²', 'm²')}</small></div></div>`;
+    }
+    return {
+      service: 'mosaic',
+      title: () => T('حاسبة تفصيل الموزاييك', 'Mosaic Calculator'),
+      sub: () => T('اختر شكل الموزاييك، واكتب المساحة أو عدد الحبات، وشوف السعر. الحبة 30×30 سم.', 'Pick the mosaic pattern, enter the area or the number of sheets, and see the price. Each sheet is 30×30 cm.'),
+      form() {
+        const tiles = M.types.map((t) => `<button type="button" class="mz-tile ${S.type === t[0] ? 'on' : ''}" data-mz-type="${t[0]}"><img src="${pic(t)}" alt="" loading="lazy"><span>${T(t[1], t[2])}</span></button>`).join('');
+        let h = `<div class="kc-label">${T('شكل الموزاييك', 'Mosaic pattern')}</div><div class="mz-tiles">${tiles}</div>
+          <div class="kc-label">${T('الكمية', 'Quantity')}</div>${chips([['area', 'بالمساحة', 'By area'], ['sheets', 'بعدد الحبات', 'By sheets']], S.by, 'data-mz-by')}`;
+        if (S.by === 'area') {
+          h += S.rooms.map((r, i) => `
+            <div class="kc-cut"><div class="kc-cut__head"><b>${T('المساحة', 'Area')}${S.rooms.length > 1 ? ' ' + (i + 1) : ''}</b>
+              ${S.rooms.length > 1 ? `<button type="button" class="kc-x" data-mz-rm="${i}" aria-label="${T('حذف', 'Remove')}">×</button>` : ''}</div>
+              <div class="kc-cut__grid">${field(T('الطول (متر)', 'Length (m)'), numInput(`data-mz-room="${i}" data-f="L"`, r.L))}${field(T('العرض (متر)', 'Width (m)'), numInput(`data-mz-room="${i}" data-f="W"`, r.W))}</div></div>`).join('')
+            + `<button type="button" class="kc-add" data-mz-add>+ ${T('مساحة ثانية', 'Another area')}</button>`;
+        } else h += field(T('عدد الحبات (30×30 سم)', 'Number of sheets (30×30 cm)'), `<input class="input" type="number" inputmode="numeric" min="1" step="1" data-mz-sheets value="${S.sheets || ''}">`);
+        return h;
+      },
+      lines: (t) => PRICING.mosaicLines(t, S.type, sheets()),
+      svg,
+      issues: () => (sheets() > 0 ? [] : [S.by === 'area' ? T('اكتب طول وعرض المساحة بالمتر.', 'Enter the length and width in metres.') : T('اكتب عدد الحبات.', 'Enter the number of sheets.')]),
+      sum: () => [[T('الشكل', 'Pattern'), T(ty()[1], ty()[2])], [T('مقاس الحبة', 'Sheet size'), '30×30 ' + T('سم', 'cm')],
+        ...(S.by === 'area' ? [[T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`]] : []), [T('عدد الحبات', 'Sheets'), String(sheets())]],
+      note: () => T('الموزاييك بينحسب بالحبة 30×30 سم (المساحة ÷ 0.09 م²، مقرّبة لفوق). السعر أجور التفصيل؛ السعر النهائي يتأكد بعد رفع المقاسات.', 'Mosaic is priced per 30×30 cm sheet (area ÷ 0.09 m², rounded up). The price is the cutting labour; the final price is confirmed after measuring.'),
+      text() {
+        const out = [`تفصيل موزاييك: ${ty()[1]} (حبة 30×30 سم)`];
+        if (S.by === 'area') S.rooms.forEach((r, i) => { if (r.L > 0 && r.W > 0) out.push(`   ${S.rooms.length > 1 ? 'مساحة ' + (i + 1) : 'المساحة'}: ${fmt(r.L)} × ${fmt(r.W)} م = ${fmt(r.L * r.W)} م²`); });
+        out.push(`عدد الحبات: ${sheets()}`);
+        return out.join('\n');
+      },
+      click(el) {
+        const d = el.dataset;
+        if (d.mzType) S.type = d.mzType;
+        else if (d.mzBy) S.by = d.mzBy;
+        else if (el.hasAttribute('data-mz-add')) S.rooms.push({ L: null, W: null });
+        else if (d.mzRm != null) S.rooms.splice(+d.mzRm, 1);
+        else return false;
+        return true;
+      },
+      input(el) {
+        if (el.dataset.mzRoom != null) S.rooms[+el.dataset.mzRoom][el.dataset.f] = num(el.value);
+        else if (el.hasAttribute('data-mz-sheets')) S.sheets = num(el.value);
+        else return false;
+        return 'out';
+      },
+      change: () => false,
+    };
+  })();
+
   // merged cards: kitchen → sinks/countertops/tables, porcelain → porcelain/marble.
   // sink, table and marble alone stay for the admin page (one calculator per price)
-  const CALCS = { kitchen: tops, sink: withMat(sink), table: withMat(table), porcelain: slabs, marble, carpet: floor, grass, glass };
+  const CALCS = { kitchen: tops, sink: withMat(sink), table: withMat(table), porcelain: slabs, marble, carpet: floor, grass, glass, mosaic };
   const generics = {};
   const calcFor = (id) => CALCS[id] || generics[id] || (() => {
     const p = PRICING.products(SALE).find((x) => x.id === id);

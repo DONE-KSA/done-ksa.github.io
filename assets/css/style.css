@@ -1172,3 +1172,14 @@ html[lang="en"] .bg-slides::after { background: linear-gradient(to right, rgba(2
   .hero { padding-top: 34vh; padding-bottom: 1.5rem; }
   .quick { margin-bottom: 0; }
 }
+
+/* mosaic calculator: pattern pictures */
+.mz-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mz-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; font: inherit; font-size: .8rem; font-weight: 600; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
+.mz-tile img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.mz-tile.on { border-color: var(--gold-2); box-shadow: 0 0 0 3px rgba(201, 164, 92, .25); }
+.mz-prev { display: flex; align-items: center; gap: 14px; padding: 10px; }
+.mz-prev img { width: 140px; height: 140px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.mz-prev b { display: block; font-size: 2rem; color: var(--gold-2); line-height: 1; }
+.mz-prev span, .mz-prev small { display: block; color: var(--ink-soft); }
+@media (max-width: 560px) { .mz-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .mz-tile { font-size: .7rem; padding: 4px; } }

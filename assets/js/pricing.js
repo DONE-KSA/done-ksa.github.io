@@ -11,6 +11,7 @@
      floor:   { parquet, herringbone, carpet, lvt, vinyl },     // flooring per m² by type (falls back to simple.carpet)
      turf:    { field, garden, wall },             // grass per m² by type (falls back to simple.grass)
      glass:   { small:[7], big:[7], hinged:[7], sliding:[7], mirror:{ rect, round } }   // glass & mirrors per m²; columns = GLASS.colours
+     mosaic:  { basket, parquet, … }                 // mosaic labour per 30×30 sheet, by pattern (MOSAIC.types)
      custom:  [{ id, name, unit }]                 // products the admin added (sale doc only)
    }
    Amounts are SAR, excluding VAT. A missing value means "no price" (nothing is shown). */
@@ -23,7 +24,7 @@ const PRICING = (() => {
   const UNITS = { m2: 'م²', lm: 'متر طولي', pc: 'قطعة' };
   const UNIT_EN = { m2: 'm²', lm: 'linear m', pc: 'piece' };
   // services with one price per unit, and their unit
-  const SIMPLE_UNITS = { glass: 'm2', porcelain: 'm2', marble: 'm2', carpet: 'm2', grass: 'm2', aluminium: 'm2', cabinets: 'lm', measure: 'pc', design: 'pc' };
+  const SIMPLE_UNITS = { mosaic: 'pc', glass: 'm2', porcelain: 'm2', marble: 'm2', carpet: 'm2', grass: 'm2', aluminium: 'm2', cabinets: 'lm', measure: 'pc', design: 'pc' };
 
   const val = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : null);
 
@@ -38,12 +39,22 @@ const PRICING = (() => {
     sink: { ...MK_SINK, 90: MK_SINK[100], double: 300 },   // Makarem has no 90 cm: it takes the next size up
     stone: { marble: 500 },   // marble sinks / countertops / table tops: per m² of marble
     table: { wood: [737.5, 825, 912.5, 1000, 1137.5, 1612.5, 1750], thick: [700, 700, 1175, 1450, 1575, 2100, 2100], round: 300 },
+    // mosaic = the Makarem calculator's labour sale per 30×30 sheet
+    mosaic: { basket: 18, parquet: 15, chevron: 21, hexagon: 35, sq5: 15, strips: 17, octagon: 25, sq2: 28 },
     // glass & mirrors = the Makarem glass calculator's sale prices per m² (10 mm glass; mirrors 6 mm)
     glass: { small: [400, 550, 550, 550, 440, 490, 780], big: [370, 500, 500, 500, 420, 470, 725],
       hinged: [570, 715, 715, 715, 600, 670, 1100], sliding: [600, 750, 750, 750, 630, 690, 1100], mirror: { rect: 250, round: 300 } },
   };
   /* glass & mirrors, as in the Makarem calculator: a fixed panel up to 75 cm wide takes the 60–70 cm price, wider the 80–100 cm price;
      doors have their own price. Colours 5 and 6 are not offered now (kept so saved price tables keep their order). */
+  /* mosaic, as in the Makarem calculator: 30×30 cm sheets cut from porcelain / marble, labour per sheet by pattern */
+  const MOSAIC = { size: 30, types: [['basket', 'سلة متداخلة', 'Basket weave', 'jpg'], ['parquet', 'باركيه', 'Parquet', 'jpg'], ['chevron', 'شيفرون', 'Chevron', 'jpg'],
+    ['hexagon', 'سداسي', 'Hexagon', 'jpg'], ['sq5', 'مربعات 5×5', 'Squares 5×5', 'jpg'], ['strips', 'شرائح طولية', 'Long strips', 'jpg'], ['octagon', 'مثمن', 'Octagon', 'jpg'], ['sq2', 'مربعات 2×2', 'Squares 2×2', 'svg']] };
+  function mosaicLines(t, type, sheets) {
+    const ty = MOSAIC.types.find((x) => x[0] === type);
+    if (!ty || !(sheets > 0)) return null;
+    return [L(`أجور تفصيل موزاييك ${ty[1]} (حبة 30×30 سم)`, `${ty[2]} mosaic labour (30×30 cm sheet)`, sheets, 'pc', val(t && t.mosaic && t.mosaic[type]))];
+  }
   const GLASS = {
     colours: [['سادة ستاندر', 'Clear standard'], ['أسود', 'Black'], ['أزرق', 'Blue'], ['بني', 'Bronze'], ['مغبش رش رمل', 'Sandblasted frosted'], ['مع رسمة', 'Patterned'], ['ربيت', 'Ribbed']],
     off: [5, 6],
@@ -73,7 +84,7 @@ const PRICING = (() => {
   function products(sale) {
     const list = (typeof SERVICES !== 'undefined' ? SERVICES : []).map((s) => ({
       id: s.id, name: s.priceName || s.ownName || s.ar.t, en: s.en.t,   // priceName: the merged card still has one price per material
-      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' || s.id === 'glass' ? s.id : s.id === 'carpet' || s.id === 'grass' ? 'typed' : 'simple',
+      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' || s.id === 'glass' || s.id === 'mosaic' ? s.id : s.id === 'carpet' || s.id === 'grass' ? 'typed' : 'simple',
       unit: SIMPLE_UNITS[s.id] || (s.id === 'kitchen' ? 'lm' : 'pc'),
     }));
     ((sale && sale.custom) || []).forEach((c) => list.push({ id: c.id, name: c.name, en: c.name, kind: 'simple', unit: UNITS[c.unit] ? c.unit : 'pc', custom: true }));
@@ -200,5 +211,5 @@ const PRICING = (() => {
   // an extra line without a price (p = null) counts as 0, like before
   const linesTotal = (l) => (l ? l.reduce((a, x) => a + x.q * (x.p || 0), 0) : null);
 
-  return { GLASS, glassLines, VAT, DEFAULT_SALE, DEFAULT_COST, withDefaults, stoneLines, MARBLE_AREA, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
+  return { MOSAIC, mosaicLines, GLASS, glassLines, VAT, DEFAULT_SALE, DEFAULT_COST, withDefaults, stoneLines, MARBLE_AREA, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
 })();
