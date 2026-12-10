@@ -257,7 +257,8 @@
     const box = $('#ordersList');
     const sess = DoneAPI.customerSession();
     if (!sess) { showGate(() => openOrders(), 'orders'); return; }
-    const list = await DoneAPI.listCustomerRequests(sess.phone);
+    const [list, chats] = await Promise.all([DoneAPI.listCustomerRequests(sess.phone), DoneAPI.customerChats(sess.phone).catch(() => [])]);
+    const chatOf = (id) => (chats.find((c) => c.id === id) || {}).chat || [];
     const who = `
       <div class="cwho">
         <span class="cwho__av">${svg('team')}</span>
@@ -288,6 +289,7 @@
           <span>${t('orders.date')}<b>${new Date(o.createdAt).toLocaleDateString(lang === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB')}</b></span>
           <span>${t('orders.visit')}<b>${fmtDate(o.schedule || o.data.date)}</b></span>
         </div>
+        <button class="btn btn--ghost btn--sm order__chat" data-open-chat="${o.id}">${svg('chat') || ''}${lang === 'ar' ? 'المحادثة وعرض السعر' : 'Chat & quotation'}${(() => { const u = window.DoneChat ? DoneChat.unread(o.id, chatOf(o.id)) : 0; return u ? `<b class="badge-count badge-count--new">${u}</b>` : ''; })()}</button>
         <ol class="mini-steps">
           ${STATUSES.map((s, i) => `<li class="${i < o.status ? 'done' : i === o.status ? 'current' : ''}"><i>${svg(i < o.status ? 'check' : s.icon)}</i>${s[lang]}</li>`).join('')}
         </ol>
@@ -383,8 +385,17 @@
     }
     const n = sess ? (await DoneAPI.listCustomerRequests(sess.phone)).length : 0;
     const b = $('[data-orders-count]');
-    b.textContent = n; b.hidden = !n;
+    // new messages from DONE (a quotation…): the badge turns red and shows how many
+    let fresh = 0;
+    if (sess && window.DoneChat) { try { fresh = (await DoneAPI.customerChats(sess.phone)).reduce((a, r) => a + DoneChat.unread(r.id, r.chat), 0); } catch {} }
+    b.classList.toggle('badge-count--new', fresh > 0);
+    b.textContent = fresh || n; b.hidden = !n && !fresh;
+    b.title = fresh ? (lang === 'ar' ? 'رسائل جديدة' : 'New messages') : '';
   }
+  // a request sent from a calculator, a chat just read, and new messages now and then
+  document.addEventListener('done:request-sent', (e) => { if (e.detail) DoneAPI.rememberDetails(e.detail.data.phone, e.detail.data); updateCount(); });
+  document.addEventListener('done:chat-seen', () => { updateCount(); if (!$('#orders').hidden) renderOrders(); });
+  setInterval(() => { if (document.visibilityState === 'visible' && DoneAPI.customerSession()) updateCount(); }, 60000);
   /* ---------- Services menu & request popup ---------- */
   const reqTop = () => { $('.req-modal__card').scrollTo({ top: 0, behavior: 'smooth' }); };
   // Dropdown panels under the top bar: services / how / why / faq

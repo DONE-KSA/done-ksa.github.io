@@ -2,6 +2,7 @@
    Kept separate from UI so the same data can feed a future mobile app or API. */
 
 const ICONS = {
+  chat: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8.5h8M8 11.5h5"/>',
   measure: '<path d="M3 17.5V7a2 2 0 0 1 2-2h11.5"/><rect x="3" y="5" width="12" height="12" rx="3"/><circle cx="9" cy="11" r="2.4"/><path d="M15 13h6v4h-6M17.5 13v1.6M19.5 13v1.6"/>',
   porcelain: '<rect x="3" y="3" width="8" height="8" rx="1.2"/><rect x="13" y="3" width="8" height="8" rx="1.2"/><rect x="3" y="13" width="8" height="8" rx="1.2"/><rect x="13" y="13" width="8" height="8" rx="1.2"/><path d="M5.2 8.6 8.8 5.4M15.2 18.6l3.6-3.2"/>',
   sink: '<path d="M3 12h18v.5A6.5 6.5 0 0 1 14.5 19h-5A6.5 6.5 0 0 1 3 12.5z"/><path d="M12 12V6.5A2.5 2.5 0 0 1 14.5 4H17M17 4v2.2"/><path d="M10 19v2h4v-2"/>',

@@ -707,12 +707,12 @@
     $('#kcTitle').textContent = cur.title();
     $('#kcSub').textContent = cur.sub();
     $('#kcForm').innerHTML = cur.form();
-    const o = $('#kcOrder'); if (o) o.dataset.preselect = cur.service;   // a merged calculator can change its service
+    const o = $('#kcOrder'); if (o) o.dataset.service = cur.service;   // a merged calculator can change its service
     renderOut();
   }
   async function open(id) {
     cur = calcFor(id); if (!cur) return;
-    $('#kcOrder').dataset.preselect = cur.service;
+    showDone(null);
     renderAll();
     $('#kCalc').hidden = false;
     document.body.classList.add('no-scroll');
@@ -720,6 +720,49 @@
     if (!loaded) { await loadSale(); if (visible()) renderOut(); }
   }
   function close() { $('#kCalc').hidden = true; document.body.classList.remove('no-scroll'); }
+
+  /* ---- send the request from the calculator: name + mobile from the sign-in, location from the last request (if any) ---- */
+  let sending = false;
+  function showDone(req) {
+    const d = $('#kcDone'), g = $('#kCalc .kc__grid'), s = $('#kcSub');
+    if (!d || !g) return;
+    d.hidden = !req; g.hidden = !!req; if (s) s.hidden = !!req;
+    if (!req) return;
+    d.innerHTML = `
+      <div class="kc-done__ico">✓</div>
+      <h3>${T('تم إرسال الطلب', 'Request sent')}</h3>
+      <p class="kc-done__id" dir="ltr">#${esc(req.id)}</p>
+      <p>${T('وصلنا طلبك بهالمقاسات. رح نبعتلك عرض السعر (ملف PDF) بالمحادثة، وفيك تسألنا هونيك أي شي.', 'We have your request with these measurements. We will send the quotation (PDF) in the chat, and you can ask us anything there.')}</p>
+      <div class="kc-done__btns">
+        <button type="button" class="btn btn--primary" data-open-chat="${esc(req.id)}">${T('افتح المحادثة', 'Open the chat')}</button>
+        <button type="button" class="btn btn--ghost" data-kc-again>${T('حسبة جديدة', 'New calculation')}</button>
+      </div>`;
+    $('.kc__card').scrollTop = 0;
+  }
+  async function sendOrder() {
+    const sess = DoneAPI.customerSession();
+    if (!sess) { if (window.doneRequireSignIn) window.doneRequireSignIn(() => sendOrder()); return; }
+    const det = DoneAPI.savedDetails(sess.phone) || {};
+    const L = lines(SALE), ex = PRICING.linesTotal(L);
+    const data = {
+      services: [cur.service], property: '', area: null, material: '', needDesign: false, cabinetType: '',
+      notes: cur.text() + priceText(), photos: [],
+      city: det.city || '', district: det.district || '', address: det.address || '', date: '', slot: '',
+      name: sess.name || '', phone: '+966' + DoneAPI.normPhone(sess.phone), email: '', contact: det.contact || 'whatsapp',
+      source: 'calc',
+      quote: L ? { lines: L.map((x) => ({ k: x.k, q: x.q, u: x.u, p: x.p })), ex, vat: ex * PRICING.VAT, inc: ex * (1 + PRICING.VAT) } : null,
+    };
+    const b = $('#kcOrder'), html = b.innerHTML;
+    sending = true; b.classList.add('is-disabled'); b.textContent = T('جاري الإرسال…', 'Sending…');
+    try {
+      const req = await DoneAPI.createRequest(data);
+      showDone(req);
+      document.dispatchEvent(new CustomEvent('done:request-sent', { detail: req }));
+    } catch (err) {
+      console.error(err);
+      alert(T('تعذّر إرسال الطلب، تحقق من الإنترنت وحاول مرة أخرى.', 'Could not send the request. Check your connection and try again.'));
+    } finally { sending = false; b.innerHTML = html; b.classList.toggle('is-disabled', cur.issues().length > 0); }
+  }
 
   /* admin page: DoneCalc.setPrices(sale, cost) then DoneCalc.show(productId) into its inline calculator */
   window.DoneCalc = {
@@ -738,14 +781,11 @@
     }
     if (!cur || !visible()) return;
     if (e.target.closest('[data-close-calc]')) { close(); return; }   // only the × closes it
-    // "Order with these measurements": app.js (which runs first) has reset the form, ticked the service
-    // and opened the request; put the details (and the price shown) in the notes.
-    if (e.target.closest('#kcOrder')) {
-      const text = cur.text() + priceText();
-      close();
-      const notes = document.getElementById('notes'); if (notes) notes.value = text;
-      return;
-    }
+    // "Order with these measurements": the request goes straight away (no request form); the admin answers
+    // with the quotation in the request's chat
+    const ord = e.target.closest('#kcOrder');
+    if (ord) { e.preventDefault(); if (!ord.classList.contains('is-disabled') && !sending) sendOrder(); return; }
+    if (e.target.closest('[data-kc-again]')) { showDone(null); return; }
     const el = e.target.closest('#kcForm button');
     if (el && cur.click(el)) renderAll();
   });

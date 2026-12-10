@@ -34,6 +34,29 @@ const DoneAPI = (() => {
       write(K.req, [req, ...read(K.req, [])]);
       return req;
     },
+    /* chat between the customer and the admin, per request: chat = [{ at, from: 'c' | 'a', text, file?: { name, url } }] */
+    async customerChats(phone) {
+      return (await this.listCustomerRequests(phone)).map((r) => ({ id: r.id, chat: r.chat || [] }));
+    },
+    async customerSend(id, phone, text) {
+      const r = await this.getRequest(id);
+      if (!r || this.normPhone(r.data.phone) !== this.normPhone(phone)) throw new Error('not found');
+      const chat = [...(r.chat || []), { at: Date.now(), from: 'c', text: String(text).slice(0, 2000) }];
+      await this.updateRequest(id, { chat });
+      return chat;
+    },
+    async adminSend(id, msg) {
+      const r = await this.getRequest(id);
+      if (!r) throw new Error('not found');
+      const chat = [...(r.chat || []), { at: Date.now(), from: 'a', text: msg.text || '', ...(msg.file ? { file: msg.file } : {}) }];
+      await this.updateRequest(id, { chat });
+      return chat;
+    },
+    // a quotation PDF for a request → { name, url } (this device only: kept as a data URL)
+    async uploadQuote(id, file) {
+      const url = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(file); });
+      return { name: file.name, url };
+    },
     async updateRequest(id, patch, logText) {
       const list = read(K.req, []);
       const r = list.find((x) => x.id === id);
@@ -315,9 +338,9 @@ const DoneAPI = (() => {
   const toReq = (r) => ({
     id: r.id, createdAt: +r.created_at, status: r.status, teamId: r.team_id ?? null, schedule: r.schedule ?? null,
     completedAt: r.completed_at ? +r.completed_at : undefined, updatedAt: r.updated_at ? +r.updated_at : undefined,
-    rating: r.rating || undefined, notes: r.notes || [], log: r.log || [], data: r.data || {},
+    rating: r.rating || undefined, notes: r.notes || [], log: r.log || [], data: r.data || {}, chat: r.chat || [],
   });
-  const COLS = { status: 'status', teamId: 'team_id', schedule: 'schedule', completedAt: 'completed_at', updatedAt: 'updated_at', rating: 'rating', notes: 'notes', log: 'log', data: 'data' };
+  const COLS = { status: 'status', teamId: 'team_id', schedule: 'schedule', completedAt: 'completed_at', updatedAt: 'updated_at', rating: 'rating', notes: 'notes', log: 'log', data: 'data', chat: 'chat' };
   const toRow = (patch) => { const o = {}; for (const k in patch) if (COLS[k]) o[COLS[k]] = patch[k] === undefined ? null : patch[k]; return o; };
   const reqRow = (r) => ({ id: r.id, phone: L.normPhone(r.data.phone), created_at: r.createdAt, status: r.status, team_id: r.teamId, schedule: r.schedule, completed_at: r.completedAt || null, rating: r.rating || null, notes: r.notes || [], log: r.log || [], data: r.data });
 
@@ -364,6 +387,30 @@ const DoneAPI = (() => {
       if (logText) p.log = [...(cur.log || []), { at: Date.now(), text: logText }];
       const [r] = await rest(`requests?id=eq.${q(id)}`, { method: 'PATCH', body: toRow(p), prefer: 'return=representation' });
       return r ? toReq(r) : null;
+    },
+    /* chat (column requests.chat): the customer reads/writes through two functions that check the mobile
+       (my_chat, customer_message); the admin writes the column directly; quotation PDFs go to the public
+       bucket "quotes" under a random name (only the admin can upload) */
+    async customerChats(phone) {
+      const p = L.normPhone(phone);
+      if (!/^5\d{8}$/.test(p)) return [];
+      return (await rpc('my_chat', { p_phone: p })) || [];
+    },
+    async customerSend(id, phone, text) {
+      return rpc('customer_message', { p_id: id, p_phone: L.normPhone(phone), p_text: String(text).slice(0, 2000) });
+    },
+    async adminSend(id, msg) {
+      const [r] = await rest(`requests?select=chat&id=eq.${q(id)}`);
+      if (!r) throw new Error('not found');
+      const chat = [...(r.chat || []), { at: Date.now(), from: 'a', text: msg.text || '', ...(msg.file ? { file: msg.file } : {}) }];
+      await rest(`requests?id=eq.${q(id)}`, { method: 'PATCH', body: { chat }, prefer: 'return=minimal' });
+      return chat;
+    },
+    async uploadQuote(id, file) {
+      const rand = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+      const path = `${id}/${rand}.pdf`;
+      await storage(`object/quotes/${path}`, { method: 'POST', body: file, type: 'application/pdf' });
+      return { name: file.name, url: `${base}/storage/v1/object/public/quotes/${path}` };
     },
     async addNote(id, text) {
       const cur = await this.getRequest(id);

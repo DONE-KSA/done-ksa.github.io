@@ -142,7 +142,7 @@
     const teamName = (id) => (teams.find((t) => t.id === id) || {}).name;
     $('#rows').innerHTML = list.map((r) => `
       <tr data-open="${r.id}">
-        <td class="t-id" dir="ltr">${r.status === 0 && !r.teamId ? '<span class="new-dot"></span>' : ''}#${esc(r.id)}<small dir="rtl">${fmtDT(r.createdAt)}</small></td>
+        <td class="t-id" dir="ltr">${r.status === 0 && !r.teamId ? '<span class="new-dot"></span>' : ''}#${esc(r.id)}${window.DoneChat && DoneChat.unread(r.id, r.chat, 'a') ? '<b class="chat-new" dir="rtl">رسالة جديدة</b>' : ''}<small dir="rtl">${fmtDT(r.createdAt)}</small></td>
         <td class="t-name"><b>${esc(r.data.name)}</b><small dir="ltr">${esc(r.data.phone)}</small></td>
         <td><div class="t-svcs">${r.data.services.map((id) => { const s = svcById(id); return s ? `<span title="${s.ar.t}">${svg(s.icon)}</span>` : ''; }).join('')}</div></td>
         <td>${esc(city(r.data.city))}${r.data.district ? `<br><small class="muted">${esc(r.data.district)}</small>` : ''}</td>
@@ -264,7 +264,7 @@
   function renderDetail() {
     const r = reqs.find((x) => x.id === openId);
     if (!r) { closeRequest(); return; }
-    setTimeout(() => loadPhotos(r));
+    setTimeout(() => { loadPhotos(r); chatSeen(r); renderRows(); });
     const d = r.data;
     const team = teams.find((t) => t.id === r.teamId);
     const sorted = rankTeams(r);
@@ -275,6 +275,9 @@
     const waMsgs = [
       { label: 'تأكيد استلام الطلب', text: `مرحباً ${d.name}،\nتم استلام طلبك رقم #${r.id} لدى تمّ DONE ✓\nالخدمات: ${svcNames}\nسنتواصل معك لتأكيد موعد رفع المقاسات.` },
       { label: 'تأكيد موعد الزيارة', text: `مرحباً ${d.name}،\nنؤكد موعد زيارة فريق تمّ لطلبك #${r.id}:\n${visit}\nالموقع: ${city(d.city)}${d.district ? ' — ' + d.district : ''}\nللتعديل يرجى الرد على هذه الرسالة.` },
+      { label: 'عرض السعر جاهز', text: `مرحباً ${d.name}،
+عرض السعر لطلبك #${r.id} صار جاهز بالمحادثة على موقع تمّ DONE (طلباتي ← المحادثة وعرض السعر):
+${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
       { label: 'الطلب جاهز / تم', text: `مرحباً ${d.name}،\nتم الانتهاء من طلبك #${r.id} ✓\nشكراً لثقتك بـ تمّ DONE.` },
     ];
     const isLink = /^https?:\/\//i.test(d.address || '');
@@ -288,6 +291,20 @@
           : `<span class="done-badge">${svg('check')}الطلب منتهي${r.completedAt ? ' · ' + fmtDT(r.completedAt) : ''}</span>`}
         <button class="btn btn--ghost danger" data-delete="${r.id}">${svg('trash')}حذف الطلب</button>
       </div>
+
+      <section class="dsec dsec--chat">
+        <h4>${svg('chat')}المحادثة مع العميل وعرض السعر${d.source === 'calc' ? '<small class="chat-src">طلب من الحاسبة</small>' : ''}</h4>
+        ${d.quote ? `<div class="quote-sum"><span>سعر الحاسبة: <b>${sarTxt(d.quote.ex)}</b> غير شامل الضريبة</span><span>شامل الضريبة: <b>${sarTxt(d.quote.inc)}</b></span></div>` : ''}
+        <div class="chat__list" id="aChat">${DoneChat.thread(r.chat, 'a')}</div>
+        <div class="chat-admin">
+          <textarea class="input" id="aMsg" rows="2" maxlength="2000" placeholder="اكتب رد للعميل…"></textarea>
+          <div class="chat-admin__row">
+            <label class="btn btn--ghost btn--sm chat-admin__pdf">${svg('plus')}إرفاق عرض سعر PDF<input type="file" id="aPdf" accept="application/pdf,.pdf" hidden></label>
+            <span class="chat-admin__file" id="aPdfName"></span>
+            <button class="btn btn--primary btn--sm" id="aSend">إرسال للعميل</button>
+          </div>
+        </div>
+      </section>
 
       ${r.status === 4 ? `
       <section class="dsec dsec--rating">
@@ -395,8 +412,46 @@
     `;
   }
 
+  const sarTxt = (v) => `${Number(v || 0).toLocaleString('en', { maximumFractionDigits: 2 })} ر.س`;
+  function chatSeen(r) {
+    const box = $('#aChat'); if (box) box.scrollTop = box.scrollHeight;
+    DoneChat.seen(r.id, r.chat, 'a');
+  }
+  // new customer messages while the request is open
+  setInterval(async () => {
+    if (!openId || $('#reqDrawer').hidden || document.visibilityState !== 'visible' || !DoneAPI.session()) return;
+    const id = openId, fresh = await DoneAPI.getRequest(id).catch(() => null);
+    const r = reqs.find((x) => x.id === id);
+    if (!fresh || !r || openId !== id || JSON.stringify(fresh.chat || []) === JSON.stringify(r.chat || [])) return;
+    r.chat = fresh.chat || [];
+    $('#aChat').innerHTML = DoneChat.thread(r.chat, 'a'); chatSeen(r);
+  }, 15000);
+  $('#dBody').addEventListener('change', (e) => {
+    if (e.target.id !== 'aPdf') return;
+    const f = e.target.files[0];
+    if (f && !/pdf$/i.test(f.type || f.name)) { toast('الملف لازم يكون PDF'); e.target.value = ''; }
+    else if (f && f.size > 10e6) { toast('الملف أكبر من 10 ميغا'); e.target.value = ''; }
+    $('#aPdfName').textContent = e.target.files[0] ? e.target.files[0].name : '';
+  });
   $('#dBody').addEventListener('click', async (e) => {
     const r = reqs.find((x) => x.id === openId); if (!r) return;
+    if (e.target.closest('#aSend')) {
+      const text = $('#aMsg').value.trim(), file = $('#aPdf').files[0];
+      if (!text && !file) return $('#aMsg').focus();
+      const b = $('#aSend'); b.disabled = true; b.textContent = file ? 'جاري رفع الملف…' : 'جاري الإرسال…';
+      try {
+        const up = file ? await DoneAPI.uploadQuote(r.id, file) : null;
+        r.chat = await DoneAPI.adminSend(r.id, { text, file: up });
+        $('#aMsg').value = ''; $('#aPdf').value = ''; $('#aPdfName').textContent = '';
+        $('#aChat').innerHTML = DoneChat.thread(r.chat, 'a'); chatSeen(r);
+        if (up && r.status === 0) await DoneAPI.updateRequest(r.id, {}, 'إرسال عرض السعر للعميل');
+        toast(up ? 'انبعت عرض السعر للعميل ✓' : 'انبعتت الرسالة ✓');
+      } catch (err) {
+        console.error(err);
+        toast(/chat|column|quotes|bucket|storage|404|400|403/i.test(String(err)) ? 'المحادثة لسا مش مفعّلة بقاعدة البيانات' : 'ما انبعتت — تحقق من الإنترنت وجرّب');
+      } finally { b.disabled = false; b.textContent = 'إرسال للعميل'; }
+      return;
+    }
     const st = e.target.closest('[data-status]');
     if (st) {
       const s = +st.dataset.status;
