@@ -54,7 +54,8 @@ const PRICING = (() => {
     service: ['التوصيل والتركيب يحتاج من 7 أيام إلى 10 أيام عمل', 'Delivery and fitting take 7 to 10 working days'],
   };
   // saved sale prices on top of the defaults (deep, per value; arrays per cell)
-  const DEFAULT_COST = { stone: { marble: 300 } };
+  // costs are never in this (public) file: they live only in the admin's cost table
+  const DEFAULT_COST = {};
   function withDefaults(sale, defs = DEFAULT_SALE) {
     const merge = (d, s) => {
       if (Array.isArray(d)) return d.map((x, i) => (s && val(s[i]) != null ? s[i] : x));
