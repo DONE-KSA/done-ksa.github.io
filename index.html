@@ -14,6 +14,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/img/hero/kitchen-l.jpg" media="(min-width: 761px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/img/hero/kitchen-s.jpg" media="(max-width: 760px)" fetchpriority="high">
+  <style>
+    /* painted before the main stylesheet: the first background photo straight away */
+    html { background: #d8cdbd; } body { background: transparent; }
+    .bg-slides { position: fixed; inset: 0; z-index: -2; background: #d8cdbd url("assets/img/hero/kitchen-l.jpg") center / cover no-repeat; }
+    @media (max-width: 760px) { .bg-slides { background-image: url("assets/img/hero/kitchen-s.jpg"); } }
+  </style>
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>

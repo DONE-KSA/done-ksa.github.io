@@ -1183,3 +1183,10 @@ html[lang="en"] .bg-slides::after { background: linear-gradient(to right, rgba(2
 .mz-prev b { display: block; font-size: 2rem; color: var(--gold-2); line-height: 1; }
 .mz-prev span, .mz-prev small { display: block; color: var(--ink-soft); }
 @media (max-width: 560px) { .mz-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .mz-tile { font-size: .7rem; padding: 4px; } }
+
+/* v52: the photos are the background from the first moment — no marble drawing, no white */
+html:has(.bg-slides) { background: #d8cdbd; } body:has(.bg-slides) { background: transparent; }
+.bg-slides { background: #d8cdbd url("../img/hero/kitchen-l.jpg") center / cover no-repeat; }
+@media (max-width: 760px) { .bg-slides { background-image: url("../img/hero/kitchen-s.jpg"); } }
+.bg-slide.first { transition: none; }
+

@@ -725,7 +725,8 @@
       i = k;
       load((k + 1) % IDS.length);   // get the next one ready
     }
-    show(0);
+    slides[0].classList.add('first');
+    show(0).then(() => setTimeout(() => slides[0].classList.remove('first'), 50));
     if (still) return;
     setInterval(() => { if (!document.hidden) show((i + 1) % IDS.length); }, 7000);
   })();
