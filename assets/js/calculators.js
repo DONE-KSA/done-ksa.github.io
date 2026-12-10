@@ -603,9 +603,155 @@
     };
   })();
 
+  /* ================= glass & mirrors — same inputs and prices as the Makarem glass calculator =================
+     partition = fixed panels only; hinged / sliding = a shower (straight / L / U) of fixed panels + doors of that kind;
+     mirrors = width × height. Each piece is priced per m² (PRICING.GLASS, sale doc "glass"). Drawing: glass-plan.js */
+  const glass = (() => {
+    const G = PRICING.GLASS;
+    const MODES = [['partition', 'بارتشن شاور', 'Shower partition'], ['hinged', 'أبواب مفصلات', 'Hinged doors'], ['sliding', 'أبواب سحاب', 'Sliding doors'],
+      ['rect', 'مراية مستطيل / مربع', 'Rectangular / square mirror'], ['round', 'مراية دائري / بيضاوي', 'Round / oval mirror']];
+    const ACC = [['فضي', 'فضي', 'Silver'], ['أسود', 'أسود', 'Black'], ['ذهبي', 'ذهبي', 'Gold']];
+    const SHAPES = [['straight', 'مستقيم بين جدارين', 'Straight, wall to wall'], ['L', 'زاوية L', 'L corner'], ['U', 'حرف U', 'U shape']];
+    const SIDES = { straight: [['front', 'الواجهة', 'Front']], L: [['front', 'الواجهة', 'Front'], ['left', 'الجنب اليسار', 'Left side'], ['right', 'الجنب اليمين', 'Right side']] };
+    SIDES.U = SIDES.L;
+    const WHAT = { partition: ['بارتشن شاور', 'Shower partition'], hinged: ['شاور أبواب مفصلات', 'Shower with hinged doors'], sliding: ['شاور أبواب سحاب', 'Shower with sliding doors'] };
+    const S = { mode: 'partition', colour: 0, acc: '', shape: 'straight', height: 200, panels: [{ w: 90 }],
+      pieces: [{ t: 'fixed', w: 70, side: 'front' }, { t: 'hinged', w: 60, side: 'front' }], mw: 80, mh: 100, qty: 1 };
+    const isMirror = () => S.mode === 'rect' || S.mode === 'round';
+    const isDoor = () => S.mode === 'hinged' || S.mode === 'sliding';
+    const list = () => (isDoor() ? S.pieces : S.panels);
+    const colourName = (en) => G.colours[S.colour][en ? 1 : 0];
+    const sideName = (k, en) => ((SIDES[S.shape].find((x) => x[0] === k) || [])[en ? 2 : 1] || '');
+    const qty = () => Math.max(1, Math.floor(S.qty) || 1);
+    const plan = () => (isMirror() ? { kind: 'glass', mirror: S.mode, w: S.mw || 0, h: S.mh || 0 }
+      : { kind: 'glass', shape: isDoor() ? S.shape : 'flat', height: S.height || 200, colour: colourName(false), acc: S.acc,
+        pieces: list().map((p) => ({ t: isDoor() ? p.t : 'fixed', w: p.w || 0, side: isDoor() ? p.side : 'front' })) });
+    // the priced pieces: [{ g, colour, label, en, m2 }] (m2 × quantity)
+    function pieces() {
+      const q = qty(), times = q > 1 ? ` × ${q}` : '';
+      if (isMirror()) {
+        const [ar, en] = G.mirror[S.mode];
+        return [{ g: S.mode, colour: 0, label: `${ar} ${fmt(S.mw)}×${fmt(S.mh)} سم${times}`, en: `${en} ${fmt(S.mw)}×${fmt(S.mh)} cm${times}`,
+          m2: (((S.mw || 0) * (S.mh || 0)) / 10000) * q }];
+      }
+      const H = S.height || 0, many = list().length > 1;
+      return list().map((p, i) => {
+        const t = isDoor() ? p.t : 'fixed', g = t === 'fixed' ? ((p.w || 0) <= G.smallMax ? 'small' : 'big') : t;
+        const side = isDoor() && S.shape !== 'straight' ? p.side : '';
+        const tail = (en) => `${fmt(p.w)}×${fmt(H)} ${en ? 'cm' : 'سم'}${side ? ' · ' + sideName(side, en) : ''}${times}`;
+        const no = many ? `${i + 1}. ` : '';
+        return { g, colour: S.colour, label: `${no}${G.groups[g][0]} ${tail(false)}`, en: `${no}${G.groups[g][1]} ${tail(true)}`, m2: (((p.w || 0) * H) / 10000) * q };
+      });
+    }
+    const area = () => pieces().reduce((a, x) => a + x.m2, 0);
+    function issues() {
+      if (isMirror()) return S.mw > 0 && S.mh > 0 ? [] : [T('اكتب عرض وارتفاع المراية بالسم.', 'Enter the mirror width and height in cm.')];
+      const out = [];
+      if (!S.acc) out.push(T('اختار لون الأكسسوارات.', 'Pick the fittings colour.'));
+      if (!(S.height > 0)) out.push(isDoor() ? T('اكتب ارتفاع الشاور.', 'Enter the shower height.') : T('اكتب ارتفاع البارتشن.', 'Enter the partition height.'));
+      list().forEach((p, i) => {
+        if (!(p.w > 0)) out.push(list().length > 1 ? T(`اكتب عرض القطعة ${i + 1}.`, `Enter the width of piece ${i + 1}.`) : T('اكتب عرض اللوح.', 'Enter the panel width.'));
+      });
+      return out;
+    }
+    // advice only (doesn't stop the order): a fixed panel wider than 100 cm, height outside 200–300 cm
+    const warns = () => (isMirror() || !window.glassPlanIssues ? [] : window.glassPlanIssues(plan()).filter((t) => /أعرض|الارتفاع بالجدول/.test(t)));
+    const shapeName = (en) => (SHAPES.find((x) => x[0] === S.shape) || [])[en ? 2 : 1];
+    const what = (en) => (isMirror() ? G.mirror[S.mode][en ? 1 : 0] : WHAT[S.mode][en ? 1 : 0] + (isDoor() ? ` (${shapeName(en)})` : ''));
+    const accName = () => (S.acc ? T(S.acc, (ACC.find((a) => a[0] === S.acc) || [])[2]) : '—');
+    return {
+      service: 'glass',
+      title: () => T('حاسبة الزجاج والمرايا', 'Glass & Mirrors Calculator'),
+      sub: () => T('اختر النوع واللون، واكتب المقاسات بالسم، وشوف الرسم والسعر بالمتر المربع، ثم اطلب بنفس المقاسات.',
+        'Pick the type and colour, enter the sizes in cm, and see the drawing and the price per m², then order with the same sizes.'),
+      form() {
+        let h = `<div class="kc-label">${T('النوع', 'Type')}</div>${chips(MODES, S.mode, 'data-gl-mode')}`;
+        if (isMirror()) {
+          const how = S.mode === 'round'
+            ? T('الدائري والبيضاوي بينحسب بالمتر المربع على مقاس المربع اللي بيطلع منه: العرض × الارتفاع.', 'Round and oval mirrors are priced per m² of the square they are cut from: width × height.')
+            : T('المراية بتنحسب بالمتر المربع: العرض × الارتفاع.', 'The mirror is priced per m²: width × height.');
+          h += `<div class="kc-label">${T('مقاس المراية', 'Mirror size')}</div>
+            <div class="kc-cut__grid">${field(T('العرض (سم)', 'Width (cm)'), numInput('data-gl-mw', S.mw))}${field(T('الارتفاع (سم)', 'Height (cm)'), numInput('data-gl-mh', S.mh))}</div>
+            <p class="kc-hint">${how} ${T('مراية 6 ملم غارديان أمريكي.', '6 mm Guardian (USA) mirror.')}</p>`;
+        } else {
+          const colours = G.colours.map((c, i) => [String(i), c[0], c[1]]).filter((_, i) => !G.off.includes(i));
+          const sides = SIDES[S.shape], one = !isDoor() || sides.length === 1;
+          const types = [['fixed', T('ثابت', 'Fixed')], [S.mode, isDoor() ? T(G.groups[S.mode][0], G.groups[S.mode][1]) : '']];
+          const word = isDoor() ? T('القطعة', 'Piece') : T('اللوح', 'Panel');
+          const rows = list().map((p, i) => `
+            <div class="kc-cut"><div class="kc-cut__head"><b>${word} ${i + 1}</b>
+              ${list().length > 1 ? `<button type="button" class="kc-x" data-gl-rm="${i}" aria-label="${T('حذف', 'Remove')}">×</button>` : ''}</div>
+              <div class="kc-cut__grid">
+                ${isDoor() ? field(T('النوع', 'Type'), select(`data-gl-t="${i}"`, types, p.t)) : ''}
+                ${field(T('العرض (سم)', 'Width (cm)'), numInput(`data-gl-w="${i}"`, p.w))}
+                ${one ? '' : field(T('المكان', 'Position'), select(`data-gl-side="${i}"`, sides.map((x) => [x[0], T(x[1], x[2])]), p.side))}
+              </div></div>`).join('');
+          const hint = (isDoor()
+            ? T(`كل قطعة بتنحسب بمساحتها (العرض × الارتفاع) بسعر المتر تبع نوعها، والباب بسعر متر ${S.mode === 'hinged' ? 'أبواب المفصلات' : 'أبواب السحاب'}. قطع الجنب بتنكتب من الزاوية لعند الجدار. `,
+              'Each piece is priced by its area (width × height) at its type’s price per m². Side pieces are measured from the corner to the wall. ')
+            : T('البارتشن زجاج ثابت بس، كل لوح بينحسب بمساحته (العرض × الارتفاع). ', 'A partition is fixed glass only; each panel is priced by its area (width × height). '))
+            + T('الثابت لحد 75 سم بياخد سعر عرض 60–70، والأعرض بياخد سعر 80–100.', 'A fixed panel up to 75 cm takes the 60–70 cm price; wider takes the 80–100 cm price.');
+          h += `<div class="kc-label">${T('لون الزجاج (10 ملم)', 'Glass colour (10 mm)')}</div>${chips(colours, String(S.colour), 'data-gl-col')}
+            <div class="kc-label">${T('لون الأكسسوارات', 'Fittings colour')} *</div>${chips(ACC, S.acc, 'data-gl-acc')}
+            ${isDoor() ? `<div class="kc-label">${T('شكل الشاور', 'Shower shape')}</div>${chips(SHAPES, S.shape, 'data-gl-shape')}` : ''}
+            ${field(T('الارتفاع (سم)', 'Height (cm)'), numInput('data-gl-h', S.height))}
+            <div class="kc-label">${isDoor() ? T('القطع', 'Pieces') : T('الألواح', 'Panels')}</div>${rows}
+            ${list().length < 12 ? `<button type="button" class="kc-add" data-gl-add>+ ${word}</button>` : ''}
+            <p class="kc-hint">${hint}</p>`;
+        }
+        const qLabel = isMirror() ? T('عدد المرايات', 'Number of mirrors')
+          : S.mode === 'partition' ? T('عدد البارتشنات (بنفس المقاس)', 'Number of partitions (same size)') : T('عدد الشاورات (بنفس المقاس)', 'Number of showers (same size)');
+        return h + field(qLabel, `<input class="input" type="number" inputmode="numeric" min="1" step="1" data-gl-qty value="${qty()}">`);
+      },
+      lines: (t) => (issues().length ? null : PRICING.glassLines(t, pieces())),
+      svg: () => (window.glassPlanSvg ? window.glassPlanSvg(plan()) : ''),
+      issues,
+      sum() {
+        const out = [[T('النوع', 'Type'), what(EN())]];
+        if (!isMirror()) out.push([T('الزجاج', 'Glass'), `${T(colourName(false), colourName(true))} 10 ${T('ملم', 'mm')}`], [T('الأكسسوارات', 'Fittings'), accName()],
+          [T('الارتفاع', 'Height'), `${fmt(S.height)} ${T('سم', 'cm')}`]);
+        out.push([T('المساحة', 'Area'), `${fmt(area())} ${T('م²', 'm²')}`], [T('الكمية', 'Quantity'), String(qty())]);
+        return out;
+      },
+      note: () => [...warns().map((w) => '⚠️ ' + w), T(G.service[0], G.service[1]) + '.', T('السعر النهائي يتأكد بعد رفع المقاسات في الموقع.', 'The final price is confirmed after measuring on site.')].join(' '),
+      text() {
+        const head = isMirror() ? `زجاج ومرايا: ${G.mirror[S.mode][0]} 6 ملم غارديان أمريكي`
+          : `زجاج ومرايا: ${what(false)} – زجاج ${colourName(false)} 10 ملم، أكسسوارات ${S.acc}، الارتفاع ${fmt(S.height)} سم`;
+        return [head, window.glassPlanText ? window.glassPlanText(plan()) : '', `الكمية: ${qty()}`, `المساحة الإجمالية: ${fmt(area())} م²`, G.service[0]].filter(Boolean).join('\n');
+      },
+      click(el) {
+        const d = el.dataset;
+        if (d.glMode) { S.mode = d.glMode; if (isDoor()) S.pieces.forEach((p) => { if (p.t !== 'fixed') p.t = S.mode; }); }
+        else if (d.glCol != null) S.colour = +d.glCol;
+        else if (d.glAcc) S.acc = d.glAcc;
+        else if (d.glShape) { S.shape = d.glShape; S.pieces.forEach((p) => { if (!SIDES[S.shape].some((x) => x[0] === p.side)) p.side = 'front'; }); }
+        else if (el.hasAttribute('data-gl-add')) { if (list().length < 12) list().push(isDoor() ? { t: 'fixed', w: null, side: 'front' } : { w: null }); }
+        else if (d.glRm != null) { if (list().length > 1) list().splice(+d.glRm, 1); }
+        else return false;
+        return true;
+      },
+      input(el) {
+        const d = el.dataset, v = num(el.value);
+        if (d.glW != null) { const p = list()[+d.glW]; if (p) p.w = v; }
+        else if (el.hasAttribute('data-gl-h')) S.height = v;
+        else if (el.hasAttribute('data-gl-mw')) S.mw = v;
+        else if (el.hasAttribute('data-gl-mh')) S.mh = v;
+        else if (el.hasAttribute('data-gl-qty')) S.qty = v;
+        else return false;
+        return 'out';
+      },
+      change(el) {
+        const d = el.dataset;
+        if (d.glT != null) { const p = S.pieces[+d.glT]; if (p) p.t = el.value; return 'out'; }
+        if (d.glSide != null) { const p = S.pieces[+d.glSide]; if (p) p.side = el.value; return 'out'; }
+        return false;
+      },
+    };
+  })();
+
   // merged cards: kitchen → sinks/countertops/tables, porcelain → porcelain/marble.
   // sink, table and marble alone stay for the admin page (one calculator per price)
-  const CALCS = { kitchen: tops, sink: withMat(sink), table: withMat(table), porcelain: slabs, marble, carpet: floor, grass };
+  const CALCS = { kitchen: tops, sink: withMat(sink), table: withMat(table), porcelain: slabs, marble, carpet: floor, grass, glass };
   const generics = {};
   const calcFor = (id) => CALCS[id] || generics[id] || (() => {
     const p = PRICING.products(SALE).find((x) => x.id === id);
@@ -639,7 +785,7 @@
     const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT, main = L[0];
     return `<div class="kt" aria-live="polite">
       <div class="kt__head"><span>${T('سعر البيع (غير شامل الضريبة)', 'Sale price (excl. VAT)')}</span><b>${sar(main.p)}</b>
-        <small>${T(PER[main.u][0], PER[main.u][1])} · ${main.stone ? T('رخام', 'marble') : T('أجور العمل', 'labour')}</small></div>
+        <small>${T(PER[main.u][0], PER[main.u][1])} · ${main.stone ? T('رخام', 'marble') : main.glass ? T('زجاج ومرايا', 'glass & mirrors') : T('أجور العمل', 'labour')}</small></div>
       <dl class="kt__lines">${L.filter((x) => x.p != null).map((x) => `<div><dt>${esc(lineName(x))}<small>${esc(qtyTxt(x))} × ${esc(sar(x.p))}</small></dt><dd>${esc(sar(x.q * x.p))}</dd></div>`).join('')}</dl>
       <div class="kt__tot">
         <div><span>${T('الإجمالي (غير شامل الضريبة)', 'Total (excl. VAT)')}</span><b>${sar(ex)}</b></div>
@@ -686,7 +832,7 @@
     const L = lines(SALE);
     if (!L) return '';
     const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT;
-    return ['', L[0].stone ? 'السعر (رخام بالمتر المربع، غير شامل الضريبة):' : 'السعر (أجور العمل، غير شامل الضريبة):',
+    return ['', L[0].stone ? 'السعر (رخام بالمتر المربع، غير شامل الضريبة):' : L[0].glass ? 'السعر (زجاج ومرايا بالمتر المربع، غير شامل الضريبة):' : 'السعر (أجور العمل، غير شامل الضريبة):',
       ...L.filter((x) => x.p != null).map((x) => `   ${x.k}: ${fmt(x.q)} ${PRICING.UNITS[x.u]} × ${fmt(x.p)} = ${fmt(x.q * x.p)} ر.س`),
       `الإجمالي غير شامل الضريبة: ${fmt(ex)} ر.س`, `ضريبة القيمة المضافة ${PRICING.VAT * 100}%: ${fmt(vat)} ر.س`, `الإجمالي شامل الضريبة: ${fmt(ex + vat)} ر.س`].join('\n');
   }

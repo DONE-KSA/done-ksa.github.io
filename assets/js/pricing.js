@@ -10,6 +10,7 @@
      simple:  { porcelain: n, marble: n, … },      // one price per unit (m² / linear m / piece)
      floor:   { parquet, herringbone, carpet, lvt, vinyl },     // flooring per m² by type (falls back to simple.carpet)
      turf:    { field, garden, wall },             // grass per m² by type (falls back to simple.grass)
+     glass:   { small:[7], big:[7], hinged:[7], sliding:[7], mirror:{ rect, round } }   // glass & mirrors per m²; columns = GLASS.colours
      custom:  [{ id, name, unit }]                 // products the admin added (sale doc only)
    }
    Amounts are SAR, excluding VAT. A missing value means "no price" (nothing is shown). */
@@ -22,7 +23,7 @@ const PRICING = (() => {
   const UNITS = { m2: 'م²', lm: 'متر طولي', pc: 'قطعة' };
   const UNIT_EN = { m2: 'm²', lm: 'linear m', pc: 'piece' };
   // services with one price per unit, and their unit
-  const SIMPLE_UNITS = { porcelain: 'm2', marble: 'm2', carpet: 'm2', grass: 'm2', aluminium: 'm2', cabinets: 'lm', measure: 'pc', design: 'pc' };
+  const SIMPLE_UNITS = { glass: 'm2', porcelain: 'm2', marble: 'm2', carpet: 'm2', grass: 'm2', aluminium: 'm2', cabinets: 'lm', measure: 'pc', design: 'pc' };
 
   const val = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : null);
 
@@ -37,6 +38,20 @@ const PRICING = (() => {
     sink: { ...MK_SINK, 90: MK_SINK[100], double: 300 },   // Makarem has no 90 cm: it takes the next size up
     stone: { marble: 500 },   // marble sinks / countertops / table tops: per m² of marble
     table: { wood: [737.5, 825, 912.5, 1000, 1137.5, 1612.5, 1750], thick: [700, 700, 1175, 1450, 1575, 2100, 2100], round: 300 },
+    // glass & mirrors = the Makarem glass calculator's sale prices per m² (10 mm glass; mirrors 6 mm)
+    glass: { small: [400, 550, 550, 550, 440, 490, 780], big: [370, 500, 500, 500, 420, 470, 725],
+      hinged: [570, 715, 715, 715, 600, 670, 1100], sliding: [600, 750, 750, 750, 630, 690, 1100], mirror: { rect: 250, round: 300 } },
+  };
+  /* glass & mirrors, as in the Makarem calculator: a fixed panel up to 75 cm wide takes the 60–70 cm price, wider the 80–100 cm price;
+     doors have their own price. Colours 5 and 6 are not offered now (kept so saved price tables keep their order). */
+  const GLASS = {
+    colours: [['سادة ستاندر', 'Clear standard'], ['أسود', 'Black'], ['أزرق', 'Blue'], ['بني', 'Bronze'], ['مغبش رش رمل', 'Sandblasted frosted'], ['مع رسمة', 'Patterned'], ['ربيت', 'Ribbed']],
+    off: [5, 6],
+    groups: { small: ['ثابت (عرض 60–70 سم)', 'Fixed panel (60–70 cm)'], big: ['ثابت (عرض 80–100 سم)', 'Fixed panel (80–100 cm)'],
+      hinged: ['باب مفصلات', 'Hinged door'], sliding: ['باب سحاب', 'Sliding door'] },
+    mirror: { rect: ['مراية مستطيل / مربع', 'Rectangular / square mirror'], round: ['مراية دائري / بيضاوي', 'Round / oval mirror'] },
+    smallMax: 75,
+    service: ['التوصيل والتركيب يحتاج من 7 أيام إلى 10 أيام عمل', 'Delivery and fitting take 7 to 10 working days'],
   };
   // saved sale prices on top of the defaults (deep, per value; arrays per cell)
   const DEFAULT_COST = { stone: { marble: 300 } };
@@ -57,7 +72,7 @@ const PRICING = (() => {
   function products(sale) {
     const list = (typeof SERVICES !== 'undefined' ? SERVICES : []).map((s) => ({
       id: s.id, name: s.priceName || s.ownName || s.ar.t, en: s.en.t,   // priceName: the merged card still has one price per material
-      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' ? s.id : s.id === 'carpet' || s.id === 'grass' ? 'typed' : 'simple',
+      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' || s.id === 'glass' ? s.id : s.id === 'carpet' || s.id === 'grass' ? 'typed' : 'simple',
       unit: SIMPLE_UNITS[s.id] || (s.id === 'kitchen' ? 'lm' : 'pc'),
     }));
     ((sale && sale.custom) || []).forEach((c) => list.push({ id: c.id, name: c.name, en: c.name, kind: 'simple', unit: UNITS[c.unit] ? c.unit : 'pc', custom: true }));
@@ -173,8 +188,16 @@ const PRICING = (() => {
     const list = parts.filter((x) => x[2] > 0);
     return p == null || !list.length ? null : list.map(([k, en, m2]) => ({ ...L(k, en, Math.round(m2 * 100) / 100, 'm2', p), stone: true }));
   }
+  /* glass: pieces = [{ g: 'small'|'big'|'hinged'|'sliding'|'rect'|'round', colour, label, en, m2 }] (m2 already × quantity).
+     One line per piece at its price per m² (null = no price). */
+  function glassLines(t, pieces) {
+    const G = t && t.glass;
+    if (!pieces.length || !pieces.every((x) => x.m2 > 0)) return null;
+    return pieces.map((x) => ({ ...L(x.label, x.en, Math.round(x.m2 * 100) / 100, 'm2',
+      val(G && (x.g === 'rect' || x.g === 'round' ? G.mirror && G.mirror[x.g] : G[x.g] && G[x.g][x.colour]))), glass: true }));
+  }
   // an extra line without a price (p = null) counts as 0, like before
   const linesTotal = (l) => (l ? l.reduce((a, x) => a + x.q * (x.p || 0), 0) : null);
 
-  return { VAT, DEFAULT_SALE, DEFAULT_COST, withDefaults, stoneLines, MARBLE_AREA, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
+  return { GLASS, glassLines, VAT, DEFAULT_SALE, DEFAULT_COST, withDefaults, stoneLines, MARBLE_AREA, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
 })();

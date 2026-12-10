@@ -634,7 +634,7 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
   /* ================= PRICES & CALCULATOR ================= */
   // sale prices → public settings "prices" (customers see them); costs → admin-only "costs"
   let SALEP = {}, COSTP = {}, prLoaded = false, prDirty = false;
-  const prTab = { sink: 0, table: 'wood' };
+  const prTab = { sink: 0, table: 'wood', glass: 0 };
   const getP = (o, path) => path.reduce((a, k) => (a == null ? undefined : a[k]), o);
   function setP(o, path, v) {
     let a = o;
@@ -651,6 +651,9 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
       { l: 'فتحة غاز (للفتحة)', path: ['kitchen', 'gas'] }, { l: 'فتحة حوض (للفتحة)', path: ['kitchen', 'sinkCut'] }, MARBLE_ROW];
     if (p.kind === 'sink') return [...PRICING.SINK_LENGTHS.map((L) => ({ l: `${L} × 55 × 25 سم`, path: ['sink', String(L), prTab.sink] })), { l: 'الحوض الثاني (إضافة للمغسلة بحوضين)', path: ['sink', 'double'] }, MARBLE_ROW];
     if (p.kind === 'table') return [...PRICING.TABLE_SIZES.map((_, i) => ({ l: TABLE_LBL(i), path: ['table', prTab.table, i] })), { l: 'الطاولة الدائرية (120 سم)', path: ['table', 'round'] }, MARBLE_ROW];
+    // glass & mirrors: per m², one tab per glass colour; the two mirror prices are the same under every tab
+    if (p.kind === 'glass') return [...Object.keys(PRICING.GLASS.groups).map((g) => ({ l: `${PRICING.GLASS.groups[g][0]} (للمتر المربع)`, path: ['glass', g, prTab.glass] })),
+      ...Object.keys(PRICING.GLASS.mirror).map((k) => ({ l: `${PRICING.GLASS.mirror[k][0]} 6 ملم (للمتر المربع)`, path: ['glass', 'mirror', k] }))];
     if (p.kind === 'typed') { const c = PRICING.TYPED[p.id]; return c.types.map(([k, ar]) => ({ l: `${ar} (للمتر المربع)`, path: [c.key, k] })); }
     return [{ l: `السعر (لكل ${PRICING.UNITS[p.unit]})`, path: ['simple', p.id] }];
   }
@@ -667,7 +670,9 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
       ? `<div class="kc-chips pr-sub">${PRICING.SINK_TYPES.map((t, i) => `<button type="button" class="kc-chip ${prTab.sink === i ? 'on' : ''}" data-pr-sink="${i}">${t}</button>`).join('')}</div><p class="muted pr-hint">المغسلة بحوضين (داخلي أو خارجي) = سعر نفس النوع + الحوض الثاني. الطول اللي بين مقاسين ياخذ سعر المقاس الأكبر.</p>`
       : p.kind === 'table'
         ? `<div class="kc-chips pr-sub">${PRICING.TABLE_TYPES.map(([k, t]) => `<button type="button" class="kc-chip ${prTab.table === k ? 'on' : ''}" data-pr-table="${k}">${t}</button>`).join('')}</div><p class="muted pr-hint">المقاس الخاص ياخذ سعر أصغر مقاس يدخل فيه.</p>`
-        : '';
+        : p.kind === 'glass'
+          ? `<div class="kc-chips pr-sub">${PRICING.GLASS.colours.map((c, i) => (PRICING.GLASS.off.includes(i) ? '' : `<button type="button" class="kc-chip ${prTab.glass === i ? 'on' : ''}" data-pr-glass="${i}">${c[0]}</button>`)).join('')}</div><p class="muted pr-hint">زجاج 10 ملم حسب لونه. الثابت لحد 75 سم بياخد سعر 60–70، والأعرض سعر 80–100. أسعار المرايا نفسها تحت كل الألوان.</p>`
+          : '';
     // kitchen: the cutout sizes the customer can pick from (width × depth in cm)
     const cutField = (kind, label) => `<label class="pr-cut"><span>${label}</span>
       <input class="input" data-cut-sizes="${kind}" dir="ltr" placeholder="60×48، 90×50" value="${PRICING.sizesTxt(PRICING.cutSizes(SALEP, kind))}"></label>`;
@@ -727,6 +732,7 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
     if (pc) { showCalc(pc.dataset.pc); $('.kc--inline').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     const st = e.target.closest('[data-pr-sink]'); if (st) { prTab.sink = +st.dataset.prSink; renderPricing(); }
     const tt = e.target.closest('[data-pr-table]'); if (tt) { prTab.table = tt.dataset.prTable; renderPricing(); }
+    const gt = e.target.closest('[data-pr-glass]'); if (gt) { prTab.glass = +gt.dataset.prGlass; renderPricing(); }
     const del = e.target.closest('[data-pr-del]');
     if (del) {
       e.preventDefault();

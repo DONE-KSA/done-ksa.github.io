@@ -15,6 +15,7 @@ const ICONS = {
   cabinets: '<rect x="3" y="3" width="18" height="6.5" rx="1"/><path d="M12 3v6.5M10 6.5h.01M14 6.5h.01"/><rect x="3" y="13" width="18" height="8" rx="1"/><path d="M3 15.5h18M12 15.5V21M10 18.2h.01M14 18.2h.01"/>',
   marble: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9.5c2.5.8 4-1.8 6.8-1s3 3.6 6 2.6 3.6-1.8 5.2-1.3M7.5 21c.8-2.6 2.6-3.8 4.6-4.3s3-1.8 3.9-4"/>',
   carpet: '<circle cx="7" cy="12" r="4"/><circle cx="7" cy="12" r="1.4"/><path d="M7 8h10.5A3.5 3.5 0 0 1 21 11.5V16H7"/><path d="M11 16v4M15 16v4M19 16v4"/>',
+  glass: '<rect x="5" y="2.5" width="14" height="19" rx="1.5"/><path d="M8.5 9 13 4.5M8.5 13.5 15.5 6.5"/><path d="M5 18h14"/>',
   ads: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l7 4V5L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M7 15l1.2 4.5h2.3L9.6 15.6M17.5 9.5a3.5 3.5 0 0 1 0 5M19.5 7a7 7 0 0 1 0 10"/>',
   grass: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M6.5 21v-4.5M9.5 21v-7M12.5 21v-9M15.5 21v-6M18 21v-8"/><path d="M6 9.5c1.4-1.2 3-1.2 4.4 0M13 7.5c1.4-1.2 3-1.2 4.4 0"/>',
   // UI
@@ -74,6 +75,9 @@ const SERVICES = [
   { id: 'aluminium', icon: 'aluminium',
     ar: { a: 'اطلب ألمنيوم ونوافذ', t: 'ألمنيوم ونوافذ', d: 'تفصيل وتركيب نوافذ وأبواب وواجهات ألمنيوم مع الزجاج، حسب المقاس.' },
     en: { a: 'Order aluminium & windows', t: 'Aluminium & Windows', d: 'Aluminium windows, doors and facades with glazing, made and fitted to size.' } },
+  { id: 'glass', icon: 'glass',
+    ar: { a: 'احسب الزجاج والمرايا', t: 'زجاج ومرايا (شاورات - بارتشن - مرايا)', d: 'بارتشن وشاورات زجاج 10 ملم بأبواب مفصلات أو سحاب، ومرايا مستطيلة ودائرية، مع التوصيل والتركيب.' },
+    en: { a: 'Price glass & mirrors', t: 'Glass & Mirrors (Showers - Partitions - Mirrors)', d: '10 mm glass partitions and showers with hinged or sliding doors, and rectangular or round mirrors, delivered and fitted.' } },
   { id: 'porcelain', icon: 'porcelain',
     priceName: 'تركيب ألواح بورسلان',
     ar: { a: 'اطلب تركيب ألواح بورسلان أو رخام', t: 'تركيب ألواح بورسلان ورخام', d: 'تركيب ألواح البورسلان والرخام للأرضيات والجدران بمستويات دقيقة وفواصل منتظمة وتشطيب نظيف.' },
@@ -114,7 +118,7 @@ const PHOTOS = {
   ads:       'https://images.unsplash.com/photo-1765052336947-e3672c065803', // glowing shop sign at night
 };
 // New services reuse the closest existing drawing as their offline fallback
-const FALLBACK_SVG = { cabinets: 'kitchen', marble: 'porcelain', carpet: 'parquet', grass: 'mosaic', ads: 'design' };
+const FALLBACK_SVG = { glass: 'aluminium', cabinets: 'kitchen', marble: 'porcelain', carpet: 'parquet', grass: 'mosaic', ads: 'design' };
 const photoUrl = (u, w = 640) => (u.startsWith('http') ? `${u}?w=${w}&q=72&auto=format&fit=crop` : u);
 SERVICES.forEach((s) => {
   s.fallback = `assets/img/services/${FALLBACK_SVG[s.id] || s.id}.svg`; // drawing, used if the photo can't load
