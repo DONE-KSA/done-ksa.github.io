@@ -698,6 +698,37 @@
   fillContact();                                       // home page is open to everyone
   if (location.hash === '#request') openReq(); else promptRating();
 
+  /* ---------- Page background: photos of our services, one after another ----------
+     Large photos on wide screens, portrait crops on phones; each photo is loaded just before it shows. */
+  (function bgSlides() {
+    const box = document.querySelector('.bg-slides');
+    if (!box) return;
+    const IDS = ['kitchen', 'glass', 'porcelain', 'cabinets', 'sink', 'aluminium', 'table', 'carpet'];
+    const size = window.matchMedia('(max-width: 760px)').matches ? 's' : 'l';
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const src = (id) => `assets/img/hero/${id}-${size}.jpg`;
+    const slides = IDS.map(() => { const d = document.createElement('div'); d.className = 'bg-slide'; box.appendChild(d); return d; });
+    const dots = document.createElement('div'); dots.className = 'bg-dots'; dots.setAttribute('aria-hidden', 'true');
+    dots.innerHTML = IDS.map(() => '<i></i>').join(''); document.body.appendChild(dots);
+    let i = -1;
+    const load = (k) => new Promise((res) => {
+      const s = slides[k]; if (s.dataset.ok) { res(); return; }
+      const im = new Image(); im.onload = () => { s.style.backgroundImage = `url("${src(IDS[k])}")`; s.dataset.ok = 1; res(); }; im.onerror = res; im.src = src(IDS[k]);
+    });
+    async function show(k) {
+      await load(k);
+      if (!slides[k].dataset.ok) return;
+      slides.forEach((s, j) => { if (j !== k) s.classList.remove('on'); });
+      slides[k].classList.remove('on'); void slides[k].offsetWidth; slides[k].classList.add('on');   // restart the slow zoom
+      [...dots.children].forEach((d, j) => d.classList.toggle('on', j === k));
+      i = k;
+      load((k + 1) % IDS.length);   // get the next one ready
+    }
+    show(0);
+    if (still) return;
+    setInterval(() => { if (!document.hidden) show((i + 1) % IDS.length); }, 7000);
+  })();
+
   /* ---------- PWA ---------- */
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
