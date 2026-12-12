@@ -120,7 +120,7 @@ const PHOTOS = {
   parquet: 'assets/img/photos/parquet.jpg', // photo-1761053133165-0f3acdaf1770
   mosaic: 'assets/img/photos/mosaic.jpg', // photo-1708919268852-7e55fa1a6f42
   grass: 'assets/img/photos/grass.jpg', // photo-1715934750401-64a6159a9913
-  ads: 'assets/img/photos/ads.jpg', // photo-1786891099665-a93cb4683517
+  ads: 'assets/img/photos/ads.jpg', // photo-1765987968690-2ef26409ee18
 };
 // New services reuse the closest existing drawing as their offline fallback
 const FALLBACK_SVG = { glass: 'aluminium', cabinets: 'kitchen', marble: 'porcelain', carpet: 'parquet', grass: 'mosaic', ads: 'design' };
