@@ -343,3 +343,13 @@ html[dir="rtl"] #logout .ico { transform: scaleX(-1); }
 .team__name h3 { flex: none; }
 .team__role { font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
 .team.open .team__role { font-size: .86rem; white-space: normal; }
+
+/* team: one row per member, stacked, arrow to open */
+.teams { grid-template-columns: 1fr; gap: .45rem; }
+.team__top { padding: .65rem 1rem; }
+.team__name { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: .15rem .7rem; }
+.team__role { font-size: .8rem; }
+.team__chev { width: 30px; height: 30px; border-radius: 50%; background: rgba(201, 164, 92, .12); color: var(--gold-2, #a07c3b); place-items: center; }
+.team__chev .ico, .team__chev svg { width: 17px; height: 17px; }
+.team__more { padding: 0 1rem 1rem; }
+@media (max-width: 560px) { .team__name { flex-direction: column; align-items: flex-start; gap: 0; } }
