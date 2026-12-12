@@ -123,6 +123,13 @@
     $$('#svcPick label[data-merged]').forEach((l) => { l.hidden = !l.querySelector('input').checked; });
     const d = form.querySelector('input[name="services"][value="design"]');
     $('#cabType').hidden = !getPicked().includes('cabinets');
+    $('#adsType').hidden = !getPicked().includes('ads');
+    const ac = $('#adsChips');
+    if (ac && ac.dataset.lang !== lang) {   // the advertising items, in the page language (ticks kept)
+      const on = $$('input[name="adsItems"]:checked', ac).map((i) => i.value);
+      ac.innerHTML = ADS_ITEMS.map(([k, ar, en]) => `<label><input type="checkbox" name="adsItems" value="${k}" ${on.includes(k) ? 'checked' : ''}><span>${lang === 'ar' ? ar : en}</span></label>`).join('');
+      ac.dataset.lang = lang;
+    }
     const show = getPicked().some((id) => id === 'measure' || id === 'design');
     $('#designAddon').hidden = !show;
     if (d) $('#addDesign').checked = d.checked;
@@ -157,6 +164,7 @@
 
     if (n === 1 && !getPicked().length) fail('services', 'err.services');
     if (n === 2 && getPicked().includes('cabinets') && !form.querySelector('input[name="cabinetType"]:checked')) fail('cabinetType', 'err.cabType');
+    if (n === 2 && getPicked().includes('ads') && !form.querySelector('input[name="adsItems"]:checked')) fail('adsItems', 'err.adsItems');
     if (n === 2) {
       if (!val('city').value) fail('city', 'err.city', val('city'));
       if (!val('date').value) fail('date', 'err.date', val('date'));
@@ -177,6 +185,7 @@
       material: val('material').value,
       needDesign: val('needDesign').checked || getPicked().includes('design'),
       cabinetType: getPicked().includes('cabinets') ? radio('cabinetType') : '',
+      adsItems: getPicked().includes('ads') ? $$('input[name="adsItems"]:checked', form).map((i) => i.value) : [],
       notes: val('notes').value.trim(),
       photos: photos.map((p) => p.file.name),
       city: val('city').value,
@@ -197,6 +206,7 @@
   }).join('')}</div>`;
   const fmtDate = (d) => d ? new Date(d + 'T00:00').toLocaleDateString(lang === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : '—';
 
+  const adsText = (a) => (a || []).map((k) => { const x = ADS_ITEMS.find((i) => i[0] === k); return x ? (lang === 'ar' ? x[1] : x[2]) : ''; }).filter(Boolean).join('، ');
   function renderReview() {
     const d = collect();
     const block = (title, goto, body) => `
@@ -208,6 +218,7 @@
       d.area ? `${d.area} ${lang === 'ar' ? 'م²' : 'm²'}` : t('f.areaUnknown'),
       t('m.' + d.material),
       d.needDesign ? t('rev.designYes') : '',
+      adsText(d.adsItems),
       photos.length ? `${photos.length} ${t('rev.photos')}` : '',
     ].filter(Boolean).join(' · ');
     $('#review').innerHTML =
@@ -580,6 +591,7 @@
         `${lang === 'ar' ? 'الجوال' : 'Mobile'}: ${d.phone}`,
         `${lang === 'ar' ? 'الخدمات' : 'Services'}: ${d.services.map((id) => (SERVICES.find((s) => s.id === id) || {})[lang]?.t).filter(Boolean).join('، ')}`,
         d.cabinetType ? `${t('f.cabType')}: ${t('cab.' + d.cabinetType)}` : '',
+        d.adsItems && d.adsItems.length ? `${lang === 'ar' ? 'المواد الإعلانية' : 'Advertising'}: ${adsText(d.adsItems)}` : '',
         `${lang === 'ar' ? 'المدينة' : 'City'}: ${CITIES[lang][d.city] || ''}${d.district ? ' — ' + d.district : ''}`,
         `${lang === 'ar' ? 'الموعد المفضل' : 'Preferred date'}: ${d.date} (${t('s.' + d.slot)})`,
         d.notes ? `${lang === 'ar' ? 'ملاحظات' : 'Notes'}: ${d.notes}` : '',
@@ -596,6 +608,7 @@
     if (e.target.name === 'services') setErr('services');
     if (e.target.name === 'property') setErr('property');
     if (e.target.name === 'cabinetType') setErr('cabinetType');
+    if (e.target.name === 'adsItems') setErr('adsItems');
     if (e.target.name === 'agree') setErr('agree');
     if (e.target.name === 'areaUnknown') { val('area').disabled = e.target.checked; if (e.target.checked) val('area').value = ''; }
   });

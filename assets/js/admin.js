@@ -15,6 +15,7 @@
   const city = (i) => (i === '' || i == null) ? '—' : CITIES.ar[i] || i;
   const PROPERTY = { villa: 'فيلا', apartment: 'شقة', commercial: 'تجاري', other: 'أخرى' };
   const CAB_TYPE = { aluminium: 'ألمنيوم', aluSheet: 'ألمنيوم وصاج', wood: 'خشب' };
+  const adsAr = (a) => (a || []).map((k) => (ADS_ITEMS.find((i) => i[0] === k) || [k, k])[1]).join('، ');
   const MATERIAL = { marble: 'رخام طبيعي', porcelain: 'بورسلان', wood: 'خشب', aluminium: 'ألمنيوم', undecided: 'لم يقرر' };
   const SLOT = { morning: 'صباحاً 8–12', afternoon: 'ظهراً 12–4', evening: 'مساءً 4–9' };
   const STAT_LABELS = ['جديدة', 'رفع المقاسات', 'التصميم', 'قيد التنفيذ', 'منجزة'];
@@ -257,6 +258,7 @@
       `الموعد: ${fmtDate(r.schedule || d.date)} — ${SLOT[d.slot] || ''}`,
       d.area ? `المساحة: ${d.area} م²` : '',
       d.cabinetType ? `نوع المطبخ: ${CAB_TYPE[d.cabinetType] || d.cabinetType}` : '',
+      d.adsItems && d.adsItems.length ? `المواد الإعلانية: ${adsAr(d.adsItems)}` : '',
       d.needDesign ? 'مطلوب تصميم قبل التنفيذ' : '',
       d.notes ? `ملاحظات العميل: ${d.notes}` : '',
       team ? `الفريق: ${team.name}` : '',
@@ -413,6 +415,7 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
           <div><small>الخامة</small><b>${MATERIAL[d.material] || '—'}</b></div>
           <div><small>تصميم قبل التنفيذ</small><b>${d.needDesign ? 'نعم' : 'لا'}</b></div>
           ${d.cabinetType ? `<div><small>نوع المطبخ</small><b>${CAB_TYPE[d.cabinetType] || esc(d.cabinetType)}</b></div>` : ''}
+          ${d.adsItems && d.adsItems.length ? `<div><small>المواد الإعلانية</small><b>${esc(adsAr(d.adsItems))}</b></div>` : ''}
           ${d.notes ? `<div class="full"><small>وصف العميل</small><b>${esc(d.notes)}</b></div>` : ''}
           ${d.photos && d.photos.length ? `<div class="full"><small>صور الموقع المرفقة (${d.photos.length})</small>${
             d.photos.some((p) => String(p).includes('/'))

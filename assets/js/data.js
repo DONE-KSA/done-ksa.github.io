@@ -98,8 +98,8 @@ const SERVICES = [
     ar: { a: 'اطلب تركيب عشب', t: 'تركيب عشب', d: 'تركيب عشب الملاعب والحدائق والعشب الجداري للأسوار والجلسات الخارجية.' },
     en: { a: 'Book grass installation', t: 'Grass Installation', d: 'Sports field turf, garden grass and green wall grass for fences and outdoor seating areas.' } },
   { id: 'ads', icon: 'ads',
-    ar: { a: 'اطلب مواد إعلانية', t: 'مواد إعلانية ودعائية', d: 'لوحات محلات مضيئة وعادية، ستاندات ورول أب، ملصقات وطباعة دعائية، مع التركيب.' },
-    en: { a: 'Order advertising materials', t: 'Advertising & Promotional Materials', d: 'Lit and plain shop signs, stands and roll-ups, stickers and promotional print, installed.' } },
+    ar: { a: 'اطلب مواد إعلانية', t: 'مواد إعلانية ودعائية', n: 'بوسترات · ستيكرات · رول أب · بوب أب · لوحات · إيفنت · تصوير', d: 'بوسترات وستيكرات داخلية وخارجية، رول أب وبوب أب، لوحات إعلانية داخلية وخارجية بمساحات كبيرة، تنسيق أعمال الإيفنت، وتصوير احترافي.' },
+    en: { a: 'Order advertising materials', t: 'Advertising & Promotional Materials', n: 'Posters · stickers · roll-ups · pop-ups · billboards · events · photography', d: 'Indoor and outdoor posters and stickers, roll-up and pop-up stands, large indoor and outdoor billboards, event setup, and professional photography.' } },
 ];
 
 // Photo per service: real photos from Unsplash (Unsplash License: free for commercial use, no attribution needed),
@@ -140,6 +140,8 @@ const STATUSES = [
 
 /* Company WhatsApp number (international format, digits only, e.g. '9665XXXXXXXX').
    While empty, the "Send on WhatsApp" button after a request stays hidden. */
+/* advertising & promotional: what the customer wants (picked in the request form) */
+const ADS_ITEMS = [["posters","بوسترات داخلية وخارجية","Indoor & outdoor posters"],["stickers","ستيكرات داخلية وخارجية","Indoor & outdoor stickers"],["rollup","رول أب","Roll-up banners"],["popup","بوب أب","Pop-up stands"],["boards","لوحات إعلانية داخلية وخارجية بمساحات كبيرة","Large indoor & outdoor billboards"],["events","تنسيق أعمال الإيفنت","Event setup & styling"],["photo","تصوير احترافي","Professional photography"]];
 const COMPANY = { whatsapp: '966509984939' };   // fallback; the admin page sets the live one (settings key "whatsapp")
 
 /* Database (Supabase). Project URL + publishable/anon key from: Project Settings → API.
@@ -196,7 +198,7 @@ const I18N = {
     'f.name': 'الاسم الكامل', 'f.namePh': 'اسمك', 'f.phone': 'رقم الجوال', 'f.phonePh': '5XXXXXXXX',
     'f.email': 'البريد الإلكتروني (اختياري)', 'f.contact': 'طريقة التواصل المفضلة', 'c.call': 'اتصال', 'c.whatsapp': 'واتساب',
     'f.agree': 'أوافق على أن يتواصل معي فريق تمّ بخصوص هذا الطلب',
-    'btn.next': 'التالي', 'btn.back': 'السابق', 'btn.submit': 'إرسال الطلب', 'btn.edit': 'تعديل', 'btn.change': 'تغيير', 'f.cabType': 'نوع المطبخ', 'cab.aluminium': 'ألمنيوم', 'cab.aluSheet': 'ألمنيوم وصاج', 'cab.wood': 'خشب', 'err.cabType': 'اختر نوع المطبخ.','f.addDesign': 'أضف طلب تصميم قبل التنفيذ', 'f.addDesignSub': 'نصمّم موقعك بعد رفع المقاسات لتعتمده قبل التركيب.','f.savedLoc': 'نفس موقعك وطريقة تواصلك السابقة',
+    'btn.next': 'التالي', 'btn.back': 'السابق', 'btn.submit': 'إرسال الطلب', 'btn.edit': 'تعديل', 'btn.change': 'تغيير', 'f.cabType': 'نوع المطبخ', 'cab.aluminium': 'ألمنيوم', 'cab.aluSheet': 'ألمنيوم وصاج', 'cab.wood': 'خشب', 'err.cabType': 'اختر نوع المطبخ.', 'f.adsItems': 'شو بدك من المواد الإعلانية؟ (اختر واحد أو أكتر)', 'err.adsItems': 'اختر شي واحد على الأقل من المواد الإعلانية.','f.addDesign': 'أضف طلب تصميم قبل التنفيذ', 'f.addDesignSub': 'نصمّم موقعك بعد رفع المقاسات لتعتمده قبل التركيب.','f.savedLoc': 'نفس موقعك وطريقة تواصلك السابقة',
     'rev.services': 'الخدمات', 'rev.project': 'المشروع', 'rev.location': 'الموقع والموعد', 'rev.contact': 'التواصل',
     'rev.designYes': 'مع تصميم قبل التنفيذ', 'rev.photos': 'صور',
     'err.services': 'اختر خدمة واحدة على الأقل', 'err.property': 'اختر نوع العقار', 'err.city': 'اختر المدينة',
@@ -275,7 +277,7 @@ const I18N = {
     'f.name': 'Full name', 'f.namePh': 'Your name', 'f.phone': 'Mobile number', 'f.phonePh': '5XXXXXXXX',
     'f.email': 'Email (optional)', 'f.contact': 'Preferred contact', 'c.call': 'Call', 'c.whatsapp': 'WhatsApp',
     'f.agree': 'I agree to be contacted by the DONE team about this request',
-    'btn.next': 'Next', 'btn.back': 'Back', 'btn.submit': 'Submit request', 'btn.edit': 'Edit', 'btn.change': 'Change', 'f.cabType': 'Kitchen type', 'cab.aluminium': 'Aluminium', 'cab.aluSheet': 'Aluminium & sheet metal', 'cab.wood': 'Wood', 'err.cabType': 'Choose the kitchen type.','f.addDesign': 'Add design before build', 'f.addDesignSub': 'We design your space after measuring, for your approval before installation.','f.savedLoc': 'Your saved location & contact method',
+    'btn.next': 'Next', 'btn.back': 'Back', 'btn.submit': 'Submit request', 'btn.edit': 'Edit', 'btn.change': 'Change', 'f.cabType': 'Kitchen type', 'cab.aluminium': 'Aluminium', 'cab.aluSheet': 'Aluminium & sheet metal', 'cab.wood': 'Wood', 'err.cabType': 'Choose the kitchen type.', 'f.adsItems': 'What do you need? (pick one or more)', 'err.adsItems': 'Pick at least one advertising item.','f.addDesign': 'Add design before build', 'f.addDesignSub': 'We design your space after measuring, for your approval before installation.','f.savedLoc': 'Your saved location & contact method',
     'rev.services': 'Services', 'rev.project': 'Project', 'rev.location': 'Location & time', 'rev.contact': 'Contact',
     'rev.designYes': 'with design before build', 'rev.photos': 'photos',
     'err.services': 'Select at least one service', 'err.property': 'Choose a property type', 'err.city': 'Choose a city',
