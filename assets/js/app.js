@@ -462,6 +462,18 @@
     if (e.target.closest('[data-from-orders]')) { afterOrders = null; closeOrders(); }
   }, true);
 
+  /* ---------- "Contact us": a WhatsApp chat with the manager (number set on the admin page) ---------- */
+  const waDigits = () => String(COMPANY.whatsapp || '').replace(/\D/g, '');
+  const waContactHref = () => `https://wa.me/${waDigits()}?text=${encodeURIComponent(t('wa.hello'))}`;
+  const paintWa = () => $$('[data-wa-contact]').forEach((a) => { a.href = waContactHref(); a.hidden = !waDigits(); });
+  document.addEventListener('click', (e) => { const a = e.target.closest('[data-wa-contact]'); if (a) a.href = waContactHref(); }, true);
+  if (typeof DoneAPI !== 'undefined' && DoneAPI.getSettings) DoneAPI.getSettings().then((s) => {
+    const d = String((s && s.whatsapp) || '').replace(/\D/g, '');
+    if (/^\d{9,15}$/.test(d)) COMPANY.whatsapp = d;
+    paintWa();
+  }).catch(() => {});
+  paintWa();
+
   /* ---------- Reveal on scroll ---------- */
   let io;
   function observeReveal() {

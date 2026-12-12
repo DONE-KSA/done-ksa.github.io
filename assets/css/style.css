@@ -1190,3 +1190,8 @@ html:has(.bg-slides) { background: #d8cdbd; } body:has(.bg-slides) { background:
 @media (max-width: 760px) { .bg-slides { background-image: url("../img/hero/kitchen-s.jpg"); } }
 .bg-slide.first { transition: none; }
 
+
+/* "Contact us" on WhatsApp in the top bar */
+.nav-wa { gap: .45rem; }
+.nav-wa .ico, .nav-wa svg { width: 18px; height: 18px; }
+@media (max-width: 760px) { .nav-wa { padding: .55rem; border-radius: 50%; } .nav-wa__t { display: none; } }

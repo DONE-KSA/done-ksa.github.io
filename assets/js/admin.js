@@ -776,6 +776,18 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
     const on = $('#pcProducts .on');
     if (on && on.dataset.pc === 'kitchen') showCalc('kitchen'); else window.DoneCalc.setPrices(SALEP, COSTP);
   });
+  /* WhatsApp number for the site's "Contact us" button (public settings, key "whatsapp") */
+  const waNorm = (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('05')) d = '966' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '966' + d; return d; };
+  const waShow = (d) => (/^9665\d{8}$/.test(d) ? '0' + d.slice(3) : d);
+  DoneAPI.getSettings().then((s) => { $('#waNum').value = waShow(waNorm((s && s.whatsapp) || COMPANY.whatsapp)); }).catch(() => {});
+  $('#waForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = waNorm($('#waNum').value);
+    if (!/^\d{10,15}$/.test(d) || (d.startsWith('966') && !/^9665\d{8}$/.test(d))) { $('#waErr').textContent = 'اكتب رقم صحيح متل 05XXXXXXXX'; return; }
+    $('#waErr').textContent = '';
+    try { await DoneAPI.saveSettings({ whatsapp: d }); COMPANY.whatsapp = d; $('#waNum').value = waShow(d); toast('تم حفظ رقم الواتساب'); }
+    catch { toast('ما انحفظ الرقم — سجّل دخولك من جديد وجرّب'); }
+  });
   $('#prSave').addEventListener('click', async () => {
     try {
       await DoneAPI.saveSettings({ prices: SALEP });

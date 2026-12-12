@@ -2,6 +2,7 @@
    Kept separate from UI so the same data can feed a future mobile app or API. */
 
 const ICONS = {
+  whatsapp: '<path d="M4.2 19.8l1.1-3.9A8.4 8.4 0 1 1 8.4 19z"/><path d="M9 8.6c.2-.5.5-.6.8-.6h.5c.2 0 .4.1.5.4l.7 1.6c.1.3 0 .5-.1.7l-.5.6c.6 1.2 1.6 2.1 2.8 2.7l.6-.6c.2-.2.5-.2.7-.1l1.6.8c.3.1.4.3.4.5v.5c0 .4-.2.7-.6.9-.6.3-1.5.4-2.6 0A8.3 8.3 0 0 1 9.2 11c-.4-1-.4-1.8-.2-2.4z"/>',
   chat: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8.5h8M8 11.5h5"/>',
   measure: '<path d="M3 17.5V7a2 2 0 0 1 2-2h11.5"/><rect x="3" y="5" width="12" height="12" rx="3"/><circle cx="9" cy="11" r="2.4"/><path d="M15 13h6v4h-6M17.5 13v1.6M19.5 13v1.6"/>',
   porcelain: '<rect x="3" y="3" width="8" height="8" rx="1.2"/><rect x="13" y="3" width="8" height="8" rx="1.2"/><rect x="3" y="13" width="8" height="8" rx="1.2"/><rect x="13" y="13" width="8" height="8" rx="1.2"/><path d="M5.2 8.6 8.8 5.4M15.2 18.6l3.6-3.2"/>',
@@ -139,7 +140,7 @@ const STATUSES = [
 
 /* Company WhatsApp number (international format, digits only, e.g. '9665XXXXXXXX').
    While empty, the "Send on WhatsApp" button after a request stays hidden. */
-const COMPANY = { whatsapp: '' };
+const COMPANY = { whatsapp: '966509984939' };   // fallback; the admin page sets the live one (settings key "whatsapp")
 
 /* Database (Supabase). Project URL + publishable/anon key from: Project Settings → API.
    The anon key is meant to be public — security comes from the rules in supabase/schema.sql.
@@ -154,7 +155,7 @@ const CITIES = {
 const I18N = {
   ar: {
     'nav.services': 'الخدمات', 'nav.how': 'كيف نعمل', 'nav.why': 'لماذا تمّ', 'nav.faq': 'الأسئلة', 'nav.orders': 'طلباتي',
-    'cta.request': 'اطلب خدمة', 'cta.explore': 'استكشف الخدمات', 'lang': 'EN',
+    'cta.request': 'اطلب خدمة', 'cta.contact': 'تواصل معنا', 'wa.hello': 'مرحباً تمّ DONE، عندي استفسار:', 'cta.explore': 'استكشف الخدمات', 'lang': 'EN',
     'hero.badge': 'منصة خدمات التشطيب والتركيب',
     'hero.t1': 'من المقاس…', 'hero.t2': 'إلى', 'hero.t3': 'تمّ.',
     'hero.sub': 'اطلب رفع المقاسات، شاهد تصميم موقعك قبل التنفيذ، ودع فريقنا يفصّل ويركّب المغاسل والأسطح والمطابخ وألواح الرخام والبورسلان — مطابقاً للتصميم تماماً.',
@@ -233,7 +234,7 @@ const I18N = {
   },
   en: {
     'nav.services': 'Services', 'nav.how': 'How it works', 'nav.why': 'Why DONE', 'nav.faq': 'FAQ', 'nav.orders': 'My requests',
-    'cta.request': 'Request a service', 'cta.explore': 'Explore services', 'lang': 'ع',
+    'cta.request': 'Request a service', 'cta.contact': 'Contact us', 'wa.hello': 'Hello DONE, I have a question:', 'cta.explore': 'Explore services', 'lang': 'ع',
     'hero.badge': 'Finishing & installation services platform',
     'hero.t1': 'From measure…', 'hero.t2': 'to', 'hero.t3': 'DONE.',
     'hero.sub': 'Book a site measurement, see your space designed before work begins, and let our team make and install sinks, countertops, kitchens and marble or porcelain slabs — exactly as designed.',

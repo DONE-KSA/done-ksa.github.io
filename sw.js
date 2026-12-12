@@ -1,5 +1,5 @@
 /* DONE | طھظ…ظ‘ â€” service worker: makes the site installable and usable offline */
-const CACHE = 'done-v52';
+const CACHE = 'done-v53';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './assets/css/style.css', './assets/js/data.js', './assets/js/api.js', './assets/js/app.js',
