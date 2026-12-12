@@ -604,12 +604,12 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
       <article class="team ${openTeams.has(t.id) ? 'open' : ''}" data-team-card="${t.id}">
         <button type="button" class="team__top" data-team-toggle="${t.id}" aria-expanded="${openTeams.has(t.id)}">
           <span class="team__av">${esc(t.name.replace(/^فريق\s*/, '').replace(/^ال/, '').charAt(0) || 'ف')}</span>
-          <h3>${esc(t.name)}</h3>
+          <span class="team__name"><h3>${esc(t.name)}</h3>${t.lead ? `<small class="team__role">${esc(t.lead)}</small>` : ''}</span>
           ${active ? `<b class="team__badge" title="طلبات جارية">${active}</b>` : ''}
           <span class="team__chev">${svg('chev')}</span>
         </button>
         <div class="team__more">
-          ${t.lead || t.phone ? `<div class="team__info">${t.lead ? `<p class="team__job">${svg('sparkle')}${esc(t.lead)}</p>` : ''}
+          ${t.phone ? `<div class="team__info">
             ${t.phone ? `<a class="team__phone" dir="ltr" href="tel:${esc(t.phone)}">${svg('phone')}${esc(t.phone)}</a>` : ''}</div>` : ''}
         <div class="skill-tags">${(t.skills || []).map((id) => { const s = svcById(id); return s ? `<span>${svg(s.icon)}${s.ar.t}</span>` : ''; }).join('')}</div>
         <div class="team__load"><span><b>${active}</b>طلبات جارية</span><span><b>${mine.length - active}</b>منجزة</span></div>
