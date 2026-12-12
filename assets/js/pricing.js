@@ -21,8 +21,8 @@ const PRICING = (() => {
   const SINK_TYPES = ['حوض داخلي - بدون رف', 'حوض داخلي - مع رف', 'حوض خارجي - بدون رف', 'حوض خارجي - مع رف'];
   const TABLE_SIZES = [[180, 90], [200, 100], [220, 110], [240, 110], [240, 120], [260, 120], [280, 120]];
   const TABLE_TYPES = [['wood', 'مع خشب'], ['thick', 'مع خشب سماكة 5 سم']];
-  const UNITS = { m2: 'م²', lm: 'متر طولي', pc: 'قطعة' };
-  const UNIT_EN = { m2: 'm²', lm: 'linear m', pc: 'piece' };
+  const UNITS = { m2: 'م²', lm: 'متر طولي', pc: 'قطعة', job: 'خدمة' };
+  const UNIT_EN = { m2: 'm²', lm: 'linear m', pc: 'piece', job: 'job' };
   // services with one price per unit, and their unit
   const SIMPLE_UNITS = { mosaic: 'pc', glass: 'm2', porcelain: 'm2', marble: 'm2', carpet: 'm2', grass: 'm2', aluminium: 'm2', cabinets: 'lm', measure: 'pc', design: 'pc' };
 
@@ -55,6 +55,16 @@ const PRICING = (() => {
     if (!ty || !(sheets > 0)) return null;
     return [L(`أجور تفصيل موزاييك ${ty[1]} (حبة 30×30 سم)`, `${ty[2]} mosaic labour (30×30 cm sheet)`, sheets, 'pc', val(t && t.mosaic && t.mosaic[type]))];
   }
+  /* advertising & promotional: one price per item (sale doc "ads": { posters, stickers, … }); no price = set after we talk */
+  const ADS_UNITS = { posters: 'pc', stickers: 'm2', rollup: 'pc', popup: 'pc', boards: 'm2', events: 'job', photo: 'job' };
+  const adsItems = () => (typeof ADS_ITEMS !== 'undefined' ? ADS_ITEMS : []);
+  function adsLines(t, picks) {
+    const out = (picks || []).filter((x) => x.q > 0).map(({ k, q }) => {
+      const it = adsItems().find((i) => i[0] === k); if (!it) return null;
+      return { ...L(it[1], it[2], q, ADS_UNITS[k] || 'pc', val(t && t.ads && t.ads[k])), ads: true };
+    }).filter(Boolean);
+    return out.length ? out : null;
+  }
   const GLASS = {
     colours: [['سادة ستاندر', 'Clear standard'], ['أسود', 'Black'], ['أزرق', 'Blue'], ['بني', 'Bronze'], ['مغبش رش رمل', 'Sandblasted frosted'], ['مع رسمة', 'Patterned'], ['ربيت', 'Ribbed']],
     off: [5, 6],
@@ -84,7 +94,7 @@ const PRICING = (() => {
   function products(sale) {
     const list = (typeof SERVICES !== 'undefined' ? SERVICES : []).map((s) => ({
       id: s.id, name: s.priceName || s.ownName || s.ar.t, en: s.en.t,   // priceName: the merged card still has one price per material
-      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' || s.id === 'glass' || s.id === 'mosaic' ? s.id : s.id === 'carpet' || s.id === 'grass' ? 'typed' : 'simple',
+      kind: s.id === 'kitchen' || s.id === 'sink' || s.id === 'table' || s.id === 'glass' || s.id === 'mosaic' || s.id === 'ads' ? s.id : s.id === 'carpet' || s.id === 'grass' ? 'typed' : 'simple',
       unit: SIMPLE_UNITS[s.id] || (s.id === 'kitchen' ? 'lm' : 'pc'),
     }));
     ((sale && sale.custom) || []).forEach((c) => list.push({ id: c.id, name: c.name, en: c.name, kind: 'simple', unit: UNITS[c.unit] ? c.unit : 'pc', custom: true }));
@@ -211,5 +221,5 @@ const PRICING = (() => {
   // an extra line without a price (p = null) counts as 0, like before
   const linesTotal = (l) => (l ? l.reduce((a, x) => a + x.q * (x.p || 0), 0) : null);
 
-  return { MOSAIC, mosaicLines, GLASS, glassLines, VAT, DEFAULT_SALE, DEFAULT_COST, withDefaults, stoneLines, MARBLE_AREA, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
+  return { ADS_UNITS, adsLines, MOSAIC, mosaicLines, GLASS, glassLines, VAT, DEFAULT_SALE, DEFAULT_COST, withDefaults, stoneLines, MARBLE_AREA, kitchenLines, sinkLines, tableLines, simpleLines, typedLines, linesTotal, SINK_LENGTHS, SINK_TYPES, TABLE_SIZES, TABLE_TYPES, UNITS, UNIT_EN, SIMPLE_UNITS, products, kitchen, cutSizes, parseSizes, sizesTxt, sink, table, simple, val, FLOOR_TYPES, GRASS_TYPES, TYPED, typed, floor };
 })();

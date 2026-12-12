@@ -702,6 +702,7 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
       { l: 'فتحة غاز (للفتحة)', path: ['kitchen', 'gas'] }, { l: 'فتحة حوض (للفتحة)', path: ['kitchen', 'sinkCut'] }, MARBLE_ROW];
     if (p.kind === 'sink') return [...PRICING.SINK_LENGTHS.map((L) => ({ l: `${L} × 55 × 25 سم`, path: ['sink', String(L), prTab.sink] })), { l: 'الحوض الثاني (إضافة للمغسلة بحوضين)', path: ['sink', 'double'] }, MARBLE_ROW];
     if (p.kind === 'table') return [...PRICING.TABLE_SIZES.map((_, i) => ({ l: TABLE_LBL(i), path: ['table', prTab.table, i] })), { l: 'الطاولة الدائرية (120 سم)', path: ['table', 'round'] }, MARBLE_ROW];
+    if (p.kind === 'ads') return (typeof ADS_ITEMS !== 'undefined' ? ADS_ITEMS : []).map(([k, ar]) => ({ l: `${ar} (لكل ${PRICING.UNITS[PRICING.ADS_UNITS[k]]})`, path: ['ads', k] }));
     if (p.kind === 'mosaic') return PRICING.MOSAIC.types.map(([k, ar]) => ({ l: `${ar} (للحبة 30×30 سم)`, path: ['mosaic', k] }));
     // glass & mirrors: per m², one tab per glass colour; the two mirror prices are the same under every tab
     if (p.kind === 'glass') return [...Object.keys(PRICING.GLASS.groups).map((g) => ({ l: `${PRICING.GLASS.groups[g][0]} (للمتر المربع)`, path: ['glass', g, prTab.glass] })),

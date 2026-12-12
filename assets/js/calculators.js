@@ -812,9 +812,64 @@
     };
   })();
 
+  /* ================= advertising & promotional: photo tiles per item; price per item when the admin has set one ================= */
+  const ads = (() => {
+    const ITEMS = () => (typeof ADS_ITEMS !== 'undefined' ? ADS_ITEMS : []);
+    const U = PRICING.ADS_UNITS;
+    const S = { picks: {}, details: '' };            // picks: { posters: qty, … }
+    const picked = () => ITEMS().filter(([k]) => S.picks[k] != null);
+    const qLabel = (k) => (U[k] === 'm2' ? T('المساحة (م²)', 'Area (m²)') : U[k] === 'job' ? T('العدد (إيفنت / جلسة)', 'How many (events / sessions)') : T('العدد (قطعة)', 'Quantity (pieces)'));
+    const name = (it) => T(it[1], it[2]);
+    return {
+      service: 'ads',
+      formFirst: true,
+      orderLabel: () => T('اطلب الآن', 'Order now'),
+      noPrice: () => T('ابعت الطلب وبنتواصل معك بالسعر.', 'Send the request and we will contact you with the price.'),
+      title: () => T('المواد الإعلانية والدعائية', 'Advertising & Promotional'),
+      sub: () => T('اختر شو بدك (واحد أو أكتر)، واكتب الكمية والتفاصيل، وابعت الطلب.', 'Pick what you need (one or more), add the quantity and details, and send the request.'),
+      form() {
+        const tiles = ITEMS().map((it) => `<button type="button" class="ad-tile ${S.picks[it[0]] != null ? 'on' : ''}" data-ad-pick="${it[0]}" aria-pressed="${S.picks[it[0]] != null}">
+          <img src="assets/img/ads/${it[0]}.jpg" alt="" loading="lazy"><span class="ad-tile__ok">✓</span><b>${name(it)}</b></button>`).join('');
+        const rows = picked().map((it) => `<div class="ad-row"><b>${name(it)}</b>${field(qLabel(it[0]), numInput(`data-ad-q="${it[0]}"`, S.picks[it[0]]))}</div>`).join('');
+        return `<div class="kc-label">${T('شو بدك؟', 'What do you need?')}</div><div class="ad-tiles">${tiles}</div>
+          ${rows ? `<div class="kc-label">${T('الكميات', 'Quantities')}</div>${rows}` : ''}
+          ${field(T('تفاصيل (المقاسات، التصميم، مكان التركيب، موعد الإيفنت…)', 'Details (sizes, design, where to fit, event date…)'), `<textarea class="input" rows="3" data-ad-details>${esc(S.details)}</textarea>`)}`;
+      },
+      adsItems: () => picked().map((it) => it[0]),
+      lines: (t) => PRICING.adsLines(t, picked().map((it) => ({ k: it[0], q: S.picks[it[0]] }))),
+      svg: () => '',
+      issues: () => (!picked().length ? [T('اختر شي واحد على الأقل.', 'Pick at least one item.')]
+        : picked().some((it) => !(S.picks[it[0]] > 0)) ? [T('اكتب الكمية لكل شي اخترته.', 'Enter the quantity for each item you picked.')] : []),
+      sum: () => picked().map((it) => [name(it), `${fmt(S.picks[it[0]])} ${T(PRICING.UNITS[U[it[0]]], PRICING.UNIT_EN[U[it[0]]])}`]),
+      note() {
+        const L = this.lines(SALE) || [], none = L.filter((x) => x.p == null).map((x) => (EN() ? x.en : x.k));
+        return none.length ? T(`سعر (${none.join('، ')}) بيتحدد بعد ما نشوف التفاصيل — ابعت الطلب وبنتواصل معك.`, `The price for (${none.join(', ')}) is set once we see the details — send the request and we will contact you.`)
+          : T('السعر تقديري؛ السعر النهائي بيتأكد بعد التصميم والمقاسات.', 'This is an estimate; the final price is confirmed after the design and sizes.');
+      },
+      text() {
+        const out = ['مواد إعلانية ودعائية:'];
+        picked().forEach((it) => out.push(`   ${it[1]}: ${fmt(S.picks[it[0]] || 0)} ${PRICING.UNITS[U[it[0]]]}`));
+        if (S.details.trim()) out.push('التفاصيل: ' + S.details.trim());
+        return out.join('\n');
+      },
+      click(el) {
+        const k = el.dataset.adPick;
+        if (!k) return false;
+        if (S.picks[k] != null) delete S.picks[k]; else S.picks[k] = 1;
+        return true;
+      },
+      input(el) {
+        if (el.dataset.adQ) { S.picks[el.dataset.adQ] = num(el.value); return 'out'; }
+        if (el.hasAttribute('data-ad-details')) { S.details = el.value; return false; }
+        return false;
+      },
+      change: () => false,
+    };
+  })();
+
   // merged cards: kitchen → sinks/countertops/tables, porcelain → porcelain/marble.
   // sink, table and marble alone stay for the admin page (one calculator per price)
-  const CALCS = { kitchen: tops, sink: withMat(sink), table: withMat(table), porcelain: slabs, marble, carpet: floor, grass, glass, mosaic };
+  const CALCS = { kitchen: tops, sink: withMat(sink), table: withMat(table), porcelain: slabs, marble, carpet: floor, grass, glass, mosaic, ads };
   const generics = {};
   const calcFor = (id) => CALCS[id] || generics[id] || (() => {
     const p = PRICING.products(SALE).find((x) => x.id === id);
@@ -830,7 +885,7 @@
      sale price per unit, the labour lines, then total excl. VAT / VAT / total incl. VAT.
      The admin also gets the cost vs sale comparison under it. ---- */
   const lines = (t) => (cur && cur.lines && t ? cur.lines(t) : null);
-  const PER = { m2: ['للمتر المربع', 'per m²'], lm: ['للمتر الطولي', 'per linear m'], pc: ['للقطعة', 'per piece'] };
+  const PER = { m2: ['للمتر المربع', 'per m²'], lm: ['للمتر الطولي', 'per linear m'], pc: ['للقطعة', 'per piece'], job: ['للخدمة', 'per job'] };
   const unitShort = (u) => T(PRICING.UNITS[u] || '', PRICING.UNIT_EN[u] || '');
   const sar = (v) => `${fmt(v)} ${T('ر.س', 'SAR')}`;
   const lineName = (x) => (EN() ? x.en : x.k);
@@ -839,16 +894,16 @@
 
   function ticket() {
     if (!cur.lines) return '';
-    const L = lines(SALE);
+    const L0 = lines(SALE), L = L0 && L0.some((x) => x.p != null) ? L0 : null;
     if (!L) {
       // no sale price yet (or no quantity): the customer sees nothing, the admin a hint
       return ADMIN ? `<div class="kt kt--empty">${T('ما في سعر بيع محفوظ لهالبند، أو ما انكتبت الكمية.', 'No sale price saved for this item, or no quantity yet.')}</div>`
-        : `<div class="kt kt--empty">${T('سعر هالخدمة بيتحدد بعد رفع المقاسات — اطلبها وبنتواصل معك بالسعر.', 'The price for this is set after measuring — order it and we will send you the price.')}</div>`;
+        : `<div class="kt kt--empty">${cur.noPrice ? cur.noPrice() : T('سعر هالخدمة بيتحدد بعد رفع المقاسات — اطلبها وبنتواصل معك بالسعر.', 'The price for this is set after measuring — order it and we will send you the price.')}</div>`;
     }
-    const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT, main = L[0];
+    const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT, main = L.find((x) => x.p != null);
     return `<div class="kt" aria-live="polite">
       <div class="kt__head"><span>${T('سعر البيع (غير شامل الضريبة)', 'Sale price (excl. VAT)')}</span><b>${sar(main.p)}</b>
-        <small>${T(PER[main.u][0], PER[main.u][1])} · ${main.stone ? T('رخام', 'marble') : main.glass ? T('زجاج ومرايا', 'glass & mirrors') : T('أجور العمل', 'labour')}</small></div>
+        <small>${T(PER[main.u][0], PER[main.u][1])} · ${main.stone ? T('رخام', 'marble') : main.glass ? T('زجاج ومرايا', 'glass & mirrors') : main.ads ? T('مواد إعلانية', 'advertising') : T('أجور العمل', 'labour')}</small></div>
       <dl class="kt__lines">${L.filter((x) => x.p != null).map((x) => `<div><dt>${esc(lineName(x))}<small>${esc(qtyTxt(x))} × ${esc(sar(x.p))}</small></dt><dd>${esc(sar(x.q * x.p))}</dd></div>`).join('')}</dl>
       <div class="kt__tot">
         <div><span>${T('الإجمالي (غير شامل الضريبة)', 'Total (excl. VAT)')}</span><b>${sar(ex)}</b></div>
@@ -893,9 +948,9 @@
   // the price as text, for the request notes
   function priceText() {
     const L = lines(SALE);
-    if (!L) return '';
+    if (!L || !L.some((x) => x.p != null)) return '';
     const ex = PRICING.linesTotal(L), vat = ex * PRICING.VAT;
-    return ['', L[0].stone ? 'السعر (رخام بالمتر المربع، غير شامل الضريبة):' : L[0].glass ? 'السعر (زجاج ومرايا بالمتر المربع، غير شامل الضريبة):' : 'السعر (أجور العمل، غير شامل الضريبة):',
+    return ['', L[0].stone ? 'السعر (رخام بالمتر المربع، غير شامل الضريبة):' : L[0].glass ? 'السعر (زجاج ومرايا بالمتر المربع، غير شامل الضريبة):' : L[0].ads ? 'السعر (مواد إعلانية، غير شامل الضريبة):' : 'السعر (أجور العمل، غير شامل الضريبة):',
       ...L.filter((x) => x.p != null).map((x) => `   ${x.k}: ${fmt(x.q)} ${PRICING.UNITS[x.u]} × ${fmt(x.p)} = ${fmt(x.q * x.p)} ر.س`),
       `الإجمالي غير شامل الضريبة: ${fmt(ex)} ر.س`, `ضريبة القيمة المضافة ${PRICING.VAT * 100}%: ${fmt(vat)} ر.س`, `الإجمالي شامل الضريبة: ${fmt(ex + vat)} ر.س`].join('\n');
   }
@@ -917,6 +972,8 @@
     $('#kcSub').textContent = cur.sub();
     $('#kcForm').innerHTML = cur.form();
     const o = $('#kcOrder'); if (o) o.dataset.service = cur.service;   // a merged calculator can change its service
+    const g = $('.kc__grid'); if (g) g.classList.toggle('kc__grid--formfirst', !!cur.formFirst);
+    const ol = o && o.querySelector('[data-i18n="kc.order"]'); if (ol) ol.textContent = cur.orderLabel ? cur.orderLabel() : T('اطلب بهذه المقاسات', 'Order with these measurements');
     renderOut();
   }
   async function open(id) {
@@ -952,9 +1009,9 @@
     const sess = DoneAPI.customerSession();
     if (!sess) { if (window.doneRequireSignIn) window.doneRequireSignIn(() => sendOrder()); return; }
     const det = DoneAPI.savedDetails(sess.phone) || {};
-    const L = lines(SALE), ex = PRICING.linesTotal(L);
+    const L0 = lines(SALE), L = L0 && L0.some((x) => x.p != null) ? L0.filter((x) => x.p != null) : null, ex = PRICING.linesTotal(L);
     const data = {
-      services: [cur.service], property: '', area: null, material: '', needDesign: false, cabinetType: '',
+      services: [cur.service], property: '', area: null, material: '', needDesign: false, cabinetType: '', adsItems: cur.adsItems ? cur.adsItems() : [],
       notes: cur.text() + priceText(), photos: [],
       city: det.city || '', district: det.district || '', address: det.address || '', date: '', slot: '',
       name: sess.name || '', phone: '+966' + DoneAPI.normPhone(sess.phone), email: '', contact: det.contact || 'whatsapp',
