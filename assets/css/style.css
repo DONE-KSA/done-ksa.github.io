@@ -1201,3 +1201,9 @@ html:has(.bg-slides) { background: #d8cdbd; } body:has(.bg-slides) { background:
 .qf .kc-chip { display: inline-flex; align-items: center; gap: 8px; }
 .qf .kc-chip b { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, .07); font-size: .8rem; text-align: center; }
 .qf .kc-chip.on b { background: rgba(255, 255, 255, .3); }
+
+/* admin: suggested team in the requests list */
+.t-sug { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.t-sug small { color: var(--gold-2, #a07c3b); font-size: .78rem; }
+.t-sug .act { padding: 3px 8px; font-size: .75rem; }
+.t-sug--none { display: block; color: #9a8f80; font-size: .74rem; margin-top: 3px; }

@@ -141,6 +141,14 @@
     });
   }
 
+  // not given to a team yet: the best team for it (same ranking as the request page) and a one-tap assign
+  function suggestCell(r) {
+    if (r.status >= 4 || !teams.length) return '';
+    const top = rankTeams(r).find((x) => x.match);
+    if (!top) return '<small class="t-sug t-sug--none">ما في فريق شغلته هالخدمة</small>';
+    return `<div class="t-sug" title="${esc(top.why)}"><small>★ مقترح: <b>${esc(top.t.name)}</b></small><button type="button" class="act act--done" data-quick-assign="${r.id}" data-team="${top.t.id}">${svg('check')}<span>وزّع</span></button></div>`;
+  }
+
   function renderRows() {
     const list = filtered();
     const teamName = (id) => (teams.find((t) => t.id === id) || {}).name;
@@ -151,7 +159,7 @@
         <td><div class="t-svcs">${r.data.services.map((id) => { const s = svcById(id); return s ? `<span title="${s.ar.t}">${svg(s.icon)}</span>` : ''; }).join('')}</div></td>
         <td>${esc(city(r.data.city))}${r.data.district ? `<br><small class="muted">${esc(r.data.district)}</small>` : ''}</td>
         <td>${fmtDate(r.schedule || r.data.date)}</td>
-        <td class="t-team">${r.teamId && teamName(r.teamId) ? esc(teamName(r.teamId)) : '<span class="t-none">غير موزّع</span>'}</td>
+        <td class="t-team">${r.teamId && teamName(r.teamId) ? esc(teamName(r.teamId)) : '<span class="t-none">غير موزّع</span>' + suggestCell(r)}</td>
         <td><span class="st st--${r.status}">${STATUSES[r.status].ar}</span></td>
         <td>${r.rating ? starsHTML(r.rating.stars) : r.status === 4 ? '<small class="muted">بانتظار التقييم</small>' : '<small class="muted">—</small>'}</td>
         <td class="t-act">
@@ -184,6 +192,18 @@
   $('#rows').addEventListener('click', async (e) => {
     const fin = e.target.closest('[data-finish]');
     if (fin) { e.stopPropagation(); return finishRequest(fin.dataset.finish); }
+    const qa = e.target.closest('[data-quick-assign]');
+    if (qa) {
+      e.stopPropagation();
+      const r = reqs.find((x) => x.id === qa.dataset.quickAssign), t = teams.find((x) => x.id === qa.dataset.team);
+      if (!r || !t) return;
+      qa.disabled = true;
+      const patch = { teamId: t.id, schedule: r.schedule || r.data.date || null };
+      if (r.status === 0) patch.status = 1;
+      try { await DoneAPI.updateRequest(r.id, patch, `توزيع على «${t.name}» (مقترح)`); toast(`تم توزيع الطلب #${r.id} على ${t.name}`); }
+      catch { toast('ما انحفظ التوزيع — سجّل دخولك من جديد وجرّب'); qa.disabled = false; return; }
+      return load();
+    }
     const del = e.target.closest('[data-delete]');
     if (del) { e.stopPropagation(); return removeRequest(del.dataset.delete); }
     if (e.target.closest('.act')) return;
