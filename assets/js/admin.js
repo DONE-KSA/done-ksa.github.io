@@ -577,6 +577,7 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
   });
 
   /* ================= TEAMS ================= */
+  const openTeams = new Set();   // team cards opened (kept when the list refreshes)
   function renderTeams() {
     const box = $('#teams');
     if (!teams.length) {
@@ -600,11 +601,16 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
         </div>
         <p class="team__hint">★ = هو الأنسب لهالطلب · • = بيشتغل هالخدمة</p>` : '';
       return `
-      <article class="team">
-        <div class="team__top"><span class="team__av">${esc(t.name.replace(/^فريق\s*/, '').replace(/^ال/, '').charAt(0) || 'ف')}</span>
-          <div><h3>${esc(t.name)}</h3>
-            ${t.lead ? `<p class="team__job">${svg('sparkle')}${esc(t.lead)}</p>` : ''}
-            ${t.phone ? `<a class="team__phone" dir="ltr" href="tel:${esc(t.phone)}">${svg('phone')}${esc(t.phone)}</a>` : ''}</div></div>
+      <article class="team ${openTeams.has(t.id) ? 'open' : ''}" data-team-card="${t.id}">
+        <button type="button" class="team__top" data-team-toggle="${t.id}" aria-expanded="${openTeams.has(t.id)}">
+          <span class="team__av">${esc(t.name.replace(/^فريق\s*/, '').replace(/^ال/, '').charAt(0) || 'ف')}</span>
+          <h3>${esc(t.name)}</h3>
+          ${active ? `<b class="team__badge" title="طلبات جارية">${active}</b>` : ''}
+          <span class="team__chev">${svg('chev')}</span>
+        </button>
+        <div class="team__more">
+          ${t.lead || t.phone ? `<div class="team__info">${t.lead ? `<p class="team__job">${svg('sparkle')}${esc(t.lead)}</p>` : ''}
+            ${t.phone ? `<a class="team__phone" dir="ltr" href="tel:${esc(t.phone)}">${svg('phone')}${esc(t.phone)}</a>` : ''}</div>` : ''}
         <div class="skill-tags">${(t.skills || []).map((id) => { const s = svcById(id); return s ? `<span>${svg(s.icon)}${s.ar.t}</span>` : ''; }).join('')}</div>
         <div class="team__load"><span><b>${active}</b>طلبات جارية</span><span><b>${mine.length - active}</b>منجزة</span></div>
         ${give}
@@ -612,11 +618,19 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
           <button class="btn btn--ghost" data-team-filter="${t.id}">${svg('list')}طلباته</button>
           <button class="btn btn--ghost" data-team-edit="${t.id}">${svg('pen')}تعديل</button>
         </div>
+        </div>
       </article>`;
     }).join('');
   }
 
   $('#teams').addEventListener('click', async (e) => {
+    const tg = e.target.closest('[data-team-toggle]');
+    if (tg) {
+      const id = tg.dataset.teamToggle, card = tg.closest('.team'), on = !card.classList.contains('open');
+      card.classList.toggle('open', on); tg.setAttribute('aria-expanded', on);
+      if (on) { openTeams.add(id); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else openTeams.delete(id);
+      return;
+    }
     const gv = e.target.closest('[data-give]');
     if (gv) {
       const t = teams.find((x) => x.id === gv.dataset.give), sel = $(`[data-give-sel="${gv.dataset.give}"]`);
