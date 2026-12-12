@@ -278,8 +278,9 @@ const DoneAPI = (() => {
   const L = { ...DoneAPI };            // local helpers we keep (normPhone, customer session…)
   const AK = 'done.auth';
   const base = B.url.replace(/\/+$/, '');
-  const getTok = () => { try { return JSON.parse(sessionStorage.getItem(AK)); } catch { return null; } };
-  const setTok = (t) => { if (t) sessionStorage.setItem(AK, JSON.stringify(t)); else sessionStorage.removeItem(AK); };
+  // the admin sign-in is kept on this device (all tabs, after closing the browser) until "تسجيل الخروج"
+  const getTok = () => { try { return JSON.parse(localStorage.getItem(AK) || sessionStorage.getItem(AK)); } catch { return null; } };
+  const setTok = (t) => { sessionStorage.removeItem(AK); if (t) localStorage.setItem(AK, JSON.stringify(t)); else localStorage.removeItem(AK); };
   const newId = (p) => p + Date.now().toString().slice(-6) + Math.floor(Math.random() * 10);
 
   async function auth(path, body, token) {
@@ -290,20 +291,38 @@ const DoneAPI = (() => {
     return res.ok ? j : null;
   }
   const keep = (j) => j && j.access_token ? { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || (Date.now() / 1000 + (j.expires_in || 3600)), email: (j.user || {}).email } : null;
-  async function token() {
+  // the access token lasts an hour; renew it with the refresh token. One renewal at a time, a tab picks up
+  // a renewal another tab already made, and the sign-in is dropped only when Supabase really refuses it
+  // (not when the internet drops for a moment).
+  let refreshing = null;
+  async function token(force) {
     const t = getTok();
     if (!t) return null;
-    if (t.expires_at * 1000 > Date.now() + 60e3) return t.access_token;
-    const n = keep(await auth('token?grant_type=refresh_token', { refresh_token: t.refresh_token }));
-    setTok(n ? { ...n, email: n.email || t.email } : null);
-    return n ? n.access_token : null;
+    if (!force && t.expires_at * 1000 > Date.now() + 60e3) return t.access_token;
+    if (!refreshing) refreshing = (async () => {
+      const cur = getTok(); if (!cur) return null;
+      if (cur.access_token !== t.access_token && cur.expires_at * 1000 > Date.now() + 60e3) return cur.access_token;
+      let res;
+      try {
+        res = await fetch(`${base}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: B.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: cur.refresh_token }) });
+      } catch { return cur.access_token; }              // offline: keep the sign-in, try again later
+      const n = res.ok ? keep(await res.json().catch(() => ({}))) : null;
+      if (n) { setTok({ ...n, email: n.email || cur.email }); return n.access_token; }
+      const again = getTok();                             // another tab renewed it in the meantime
+      if (again && again.refresh_token !== cur.refresh_token) return again.access_token;
+      if (res.status >= 400 && res.status < 500) { setTok(null); return null; }
+      return cur.access_token;                            // server hiccup: keep the sign-in
+    })().finally(() => { refreshing = null; });
+    return refreshing;
   }
-  async function rest(path, { method = 'GET', body, prefer } = {}) {
+  async function rest(path, { method = 'GET', body, prefer } = {}, retried) {
     const h = { apikey: B.key, 'Content-Type': 'application/json' };
     const tk = await token();
     if (tk) h.Authorization = 'Bearer ' + tk;
     if (prefer) h.Prefer = prefer;
     const res = await fetch(`${base}/rest/v1/${path}`, { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined });
+    // token refused (expired early, clock off): renew once and try again
+    if (res.status === 401 && tk && !retried && (await token(true))) return rest(path, { method, body, prefer }, true);
     if (!res.ok) throw new Error(`DONE backend ${res.status}: ${await res.text()}`);
     const txt = await res.text();
     return txt ? JSON.parse(txt) : null;

@@ -40,7 +40,12 @@
     $('#login').hidden = true; $('#app').hidden = false;
     $('#whoami').textContent = DoneAPI.session().user;
     try { await load(); }
-    catch (err) { console.error(err); DoneAPI.logout(); showLogin(); $('#loginErr').textContent = 'انتهت الجلسة أو تعذّر الاتصال، سجّل الدخول مرة أخرى'; return; }
+    catch (err) {
+      console.error(err);
+      // signed out only when the sign-in itself is gone; a dropped connection just retries (every 30 s)
+      if (!DoneAPI.session() || /backend 40[13]\b/.test(String(err && err.message))) { DoneAPI.logout(); showLogin(); $('#loginErr').textContent = 'انتهت الجلسة، سجّل الدخول مرة أخرى'; return; }
+      toast('تعذّر الاتصال — بنعيد المحاولة تلقائياً');
+    }
     setView('requests');
   }
   if (DoneAPI.remote) {
@@ -53,6 +58,7 @@
     if (n) n.innerHTML = '<b>متصل بقاعدة البيانات ✓</b>تصل طلبات العملاء من كل الأجهزة إلى هذه اللوحة مباشرة، وتتحدث تلقائياً كل 30 ثانية.';
     // pick up new customer requests automatically (not while a drawer/modal is open)
     setInterval(() => {
+      if (!DoneAPI.session() && !$('#app').hidden) { showLogin(); $('#loginErr').textContent = 'انتهت الجلسة، سجّل الدخول مرة أخرى'; return; }
       if (DoneAPI.session() && !$('#app').hidden && $('#reqDrawer').hidden && $('#teamModal').hidden && document.visibilityState === 'visible') load().catch(() => {});
     }, 30000);
   }
