@@ -20,7 +20,9 @@
   const STAT_LABELS = ['جديدة', 'رفع المقاسات', 'التصميم', 'قيد التنفيذ', 'منجزة'];
   const digits = (p) => String(p || '').replace(/\D/g, '');
 
-  let filter = { status: 'all', q: '', service: '', city: '', team: '' };
+  let filter = { status: 'all', q: '', service: '', city: '', team: '', quick: '' };
+  // quick filters: finished / not finished / not given to a team yet (finished ones left out)
+  const QUICK = [['', 'الكل', () => true], ['open', 'غير منتهية', (r) => r.status < 4], ['done', 'منتهية', (r) => r.status === 4], ['none', 'غير موزّعة', (r) => !r.teamId && r.status < 4]];
   let reqs = [], teams = [], customers = [], openId = null;
   let custFilter = { q: '', kind: '' };
 
@@ -119,12 +121,14 @@
         <b>${rated.length ? avg.toFixed(1) : '—'}<span>/5</span></b>
         <em>${rated.length ? `من ${rated.length} تقييم` : 'لا تقييمات بعد'}</em>
       </div>`;
+    $('#quickF').innerHTML = QUICK.map(([k, l, f]) => `<button type="button" class="kc-chip ${filter.quick === k ? 'on' : ''}" data-quick="${k}">${l}<b>${reqs.filter(f).length}</b></button>`).join('');
   }
 
   function filtered() {
     const q = filter.q.trim().toLowerCase();
     return reqs.filter((r) => {
       if (filter.status !== 'all' && r.status !== +filter.status) return false;
+      if (filter.quick && !QUICK.find((x) => x[0] === filter.quick)[2](r)) return false;
       if (filter.service && !r.data.services.includes(filter.service)) return false;
       if (filter.city !== '' && r.data.city !== filter.city) return false;
       if (filter.team === 'none' && r.teamId) return false;
@@ -167,7 +171,11 @@
 
   $('#stats').addEventListener('click', (e) => {
     const b = e.target.closest('[data-stat]'); if (!b) return;
-    filter.status = b.dataset.stat; renderStats(); renderRows();
+    filter.status = b.dataset.stat; filter.quick = ''; renderStats(); renderRows();
+  });
+  $('#quickF').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-quick]'); if (!b) return;
+    filter.quick = b.dataset.quick; filter.status = 'all'; renderStats(); renderRows();
   });
   $('#q').addEventListener('input', (e) => { filter.q = e.target.value; renderRows(); });
   $('#fService').addEventListener('change', (e) => { filter.service = e.target.value; renderRows(); });

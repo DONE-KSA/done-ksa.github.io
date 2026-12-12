@@ -1195,3 +1195,9 @@ html:has(.bg-slides) { background: #d8cdbd; } body:has(.bg-slides) { background:
 .nav-wa { gap: .45rem; }
 .nav-wa .ico, .nav-wa svg { width: 18px; height: 18px; }
 @media (max-width: 760px) { .nav-wa { padding: .55rem; border-radius: 50%; } .nav-wa__t { display: none; } }
+
+/* admin: quick filters (finished / not finished / not assigned) */
+.qf { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.qf .kc-chip { display: inline-flex; align-items: center; gap: 8px; }
+.qf .kc-chip b { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, .07); font-size: .8rem; text-align: center; }
+.qf .kc-chip.on b { background: rgba(255, 255, 255, .3); }
