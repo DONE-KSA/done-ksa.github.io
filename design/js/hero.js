@@ -14,7 +14,7 @@ window.DMHero = (function () {
 
   function html() {
     return `<section class="hero" aria-label="صمم بنفسك"><div class="slides" aria-hidden="true">${SLIDES.map((s, i) => `<div class="${s.cls || ''}${i === at ? ' on' : ''}"><img ${i === at ? '' : 'data-'}src="../assets/img/hero/${s.src}" alt="" style="${s.css}"></div>`).join('')}</div>
-      <div class="herotxt"><div class="lockup"><img src="../assets/img/logo-light.svg" alt="تمّ DONE" width="760" height="200"><span>صمم بنفسك</span></div><h1>صمّم مكانك بنفسك وشوف سعره الآن</h1><p>اختر نوع المكان، وأدخل مقاساته، ثم اختر الأصناف. الصورة والكمية والسعر تظهر مباشرة.</p><button class="btn gold" data-hero="start">ابدأ التصميم</button></div>
+      <div class="herotxt"><div class="lockup"><img src="../assets/img/logo-light.svg" alt="تمّ DONE" width="760" height="200"><span>صمم بنفسك</span></div><h1>صمّم مكانك بنفسك<br>والتنفيذ علينا بـ <span class="tm">تمّ</span></h1><p>اختر نوع المكان، وأدخل مقاساته، ثم اختر الأصناف. الصورة والكمية والسعر تظهر مباشرة.</p><button class="btn gold" data-hero="start">ابدأ التصميم</button></div>
       <div class="heronav">${SLIDES.map((s, i) => `<button data-hero="${i}" aria-label="صورة ${i + 1}: ${s.name}"><i></i></button>`).join('')}<button data-hero="pause"></button></div></section>`;
   }
   const slides = () => Array.from(root.querySelectorAll('.slides>div'));

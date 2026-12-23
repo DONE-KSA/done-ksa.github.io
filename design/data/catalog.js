@@ -1,6 +1,5 @@
 /* أصناف البداية.
    demo: true  = صنف تجريبي، رقمه وسعره مخترعان للتجربة فقط.
-   demo: false = رقم وصورة حقيقيان من الكتالوج أو من الدرايف. السعر null يعني: لم يُدخل بعد.
    المقاسات بالسنتيمتر. البلاط: w عرض و h طول. القطع: w عرض، d عمق، h ارتفاع.
    shape و finish يحددان شكل المجسم في العرض ثلاثي الأبعاد. */
 (function (root) {
@@ -9,16 +8,6 @@
   const r = (code, name, w, h, extra) => Object.assign({ code, cat: 'tile', unit: 'm2', name, w, h, price: null, box: null, demo: false, src: 'drive' }, extra);
   const f = (code, cat, name, finish, color) => ({ code, cat, unit: 'pc', name, w: null, d: null, h: null, price: null, finish, color, demo: false, src: 'drive' });
   const list = [
-    { code: 'MT042.0006', cat: 'tile', unit: 'm2', name: 'بورسلان أبيض بعروق رمادية', w: null, h: null, price: null, box: null, demo: false },
-    r('MT044.0023', 'TIMELESS IVORY AGE MATT', 60, 120, { matte: true }),
-    r('MT044.0024', 'TIMELESS GREIGE AGE MATT', 60, 120, { matte: true }),
-    r('MT044.0026', 'SARY BLANCO PULIDO', 60, 120),
-    r('MT044.0006', 'MADOX BLANCO MATT', 120, 120, { matte: true }),
-    r('MT044.0032', 'TOPWOOD ROBLE MATT', 25, 150, { matte: true }),
-    f('CH061.016', 'chair', 'كرسي بيج بأرجل ذهبية', 'gold', '#cdbda6'),
-    f('CH061.017', 'chair', 'كرسي رمادي بأرجل ذهبية', 'gold', '#8f9498'),
-    f('TBL061.002', 'tbase', 'قاعدة طاولة ستيل', 'chrome'),
-    f('TBL062.010', 'tbase', 'قاعدة طاولة ذهبية', 'gold'),
     t('DEMO-101', 'بورسلان بيج رخامي', 60, 120, 95, 1.44),
     t('DEMO-102', 'بورسلان رمادي إسمنتي', 60, 60, 70, 1.44, { matte: true }),
     t('DEMO-103', 'بورسلان خشبي', 20, 100, 85, 1.2, { matte: true }),

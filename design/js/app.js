@@ -93,13 +93,13 @@
   }
 
   function quickOut() {
-    const c = C.codeKey(quick); if (!c) return '<p class="muted">مثال: <button class="link" data-act="try" data-v="MT044.0024">MT044.0024</button> <button class="link" data-act="try" data-v="CH061.016">CH061.016</button></p>'; const it = find(c); if (!it) return resultCard(c, '');
+    const c = C.codeKey(quick); if (!c) return '<p class="muted">مثال: <button class="link" data-act="try" data-v="DEMO-101">DEMO-101</button> <button class="link" data-act="try" data-v="DEMO-201">DEMO-201</button></p>'; const it = find(c); if (!it) return resultCard(c, '');
     const b = it.cat === 'tile' ? [['floor', 'للأرضية'], ['wall', 'للجدران'], ['accent', 'للجدار المميز']] : it.cat === 'skirting' ? [['skirting', 'للنعلات']] : null;
     return resultCard(c) + `<div class="row">${b ? b.map(x => `<button class="btn tiny" data-act="use" data-v="${x[0]}">${x[1]}</button>`).join('') : `<button class="btn tiny" data-act="use" data-v="add">أضفه للتصميم</button>`}</div>`;
   }
   function panelItems() {
     const A = C.areas(D), has = m => C.WALLS.some(w => D.room.walls[w] === m);
-    return `<h2>الأصناف</h2><div class="card hot"><label class="big"><span>اكتب رقم الصنف</span><input class="code" dir="ltr" id="quick" value="${esc(quick)}" placeholder="MT044.0024" autocomplete="off" spellcheck="false"></label><div id="quickout">${quickOut()}</div></div>
+    return `<h2>الأصناف</h2><div class="card hot"><label class="big"><span>اكتب رقم الصنف</span><input class="code" dir="ltr" id="quick" value="${esc(quick)}" placeholder="DEMO-101" autocomplete="off" spellcheck="false"></label><div id="quickout">${quickOut()}</div></div>
     <div class="card"><h3>البلاط والبورسلان</h3>${picker(`الأرضية <small>${qty(A.floor)} م²</small>`, 'surf:floor', D.surf.floor, 'tile')}
     ${has('main') ? picker(`الجدران <small>${qty(A.main)} م²</small>`, 'surf:wall', D.surf.wall, 'tile') + field('ارتفاع التبليط', 'surf.tileH', D.surf.tileH, { t: 'opt', u: 'م', ph: 'كامل ' + D.room.H, min: .1, max: 10 }) : ''}
     ${has('accent') ? picker(`الجدار المميز <small>${qty(A.accent)} م²</small>`, 'surf:accent', D.surf.accent, 'tile') : ''}

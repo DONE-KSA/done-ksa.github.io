@@ -84,3 +84,4 @@ body[data-page=home] .brand--app{display:none}
 @media(max-width:760px){.brand--app span{font-size:16px}.brand--done img{height:32px}}
 .brand--app span{white-space:nowrap}a.btn{text-decoration:none}
 body:not([data-page=home]) .tools a.btn{display:none}
+.hero h1 .tm{color:#E2C285}
