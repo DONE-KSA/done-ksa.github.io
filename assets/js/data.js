@@ -156,7 +156,7 @@ const CITIES = {
 
 const I18N = {
   ar: {
-    'nav.services': 'الخدمات', 'nav.how': 'كيف نعمل', 'nav.why': 'لماذا تمّ', 'nav.faq': 'الأسئلة', 'nav.orders': 'طلباتي',
+    'nav.services': 'الخدمات', 'nav.how': 'كيف نعمل', 'nav.why': 'لماذا تمّ', 'nav.faq': 'الأسئلة', 'nav.orders': 'طلباتي', 'nav.design': 'صمم بنفسك', 'dy.t': 'صمم بنفسك', 'dy.n': 'صمّم مكانك بالأبعاد الثلاثية وشوف السعر فوراً', 'dy.open': 'ابدأ التصميم',
     'cta.request': 'اطلب خدمة', 'cta.contact': 'تواصل معنا', 'wa.hello': 'مرحباً تمّ DONE، عندي استفسار:', 'cta.explore': 'استكشف الخدمات', 'lang': 'EN',
     'hero.badge': 'منصة خدمات التشطيب والتركيب',
     'hero.t1': 'من المقاس…', 'hero.t2': 'إلى', 'hero.t3': 'تمّ.',
@@ -235,7 +235,7 @@ const I18N = {
     'rate.l1': 'سيئ', 'rate.l2': 'مقبول', 'rate.l3': 'جيد', 'rate.l4': 'جيد جداً', 'rate.l5': 'ممتاز',
   },
   en: {
-    'nav.services': 'Services', 'nav.how': 'How it works', 'nav.why': 'Why DONE', 'nav.faq': 'FAQ', 'nav.orders': 'My requests',
+    'nav.services': 'Services', 'nav.how': 'How it works', 'nav.why': 'Why DONE', 'nav.faq': 'FAQ', 'nav.orders': 'My requests', 'nav.design': 'Design it yourself', 'dy.t': 'Design it yourself', 'dy.n': 'Design your space in 3D and see the price right away', 'dy.open': 'Start designing',
     'cta.request': 'Request a service', 'cta.contact': 'Contact us', 'wa.hello': 'Hello DONE, I have a question:', 'cta.explore': 'Explore services', 'lang': 'ع',
     'hero.badge': 'Finishing & installation services platform',
     'hero.t1': 'From measure…', 'hero.t2': 'to', 'hero.t3': 'DONE.',

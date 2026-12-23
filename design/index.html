@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صمم بنفسك | تمّ DONE</title>
+<meta name="description" content="صمّم مكانك بنفسك مع تمّ DONE: المقاسات، الأصناف، معاينة ثلاثية الأبعاد، والسعر فوراً.">
+<meta name="theme-color" content="#A8803C">
+<link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand brand--done" href="../" aria-label="تمّ DONE — الموقع الرئيسي"><img src="../assets/img/logo.svg" alt="تمّ DONE"></a><button class="brand brand--app" data-act="home" aria-label="صمم بنفسك — البداية"><span>صمم بنفسك</span></button>
+  <nav class="steps" id="steps" aria-label="خطوات التصميم"></nav>
+  <div class="tools"><a class="btn ghost" href="../">الموقع الرئيسي</a><button class="btn ghost" data-act="catalog">الأصناف</button><button class="btn ghost" data-act="home">التصاميم</button></div>
+</header>
+<main id="home" class="home" hidden></main>
+<main id="work" class="work" hidden>
+  <section class="stage" aria-label="المعاينة">
+    <div class="view3d" id="view3d"><div class="pins" id="pins"></div>
+      <div class="viewbar" id="viewbar"></div><p class="tip">اسحب للدوران، وقرّب بالعجلة، واضغط أي قطعة لاختيارها</p></div>
+    <div class="planbox"><div class="planhead"><b>المسقط</b><span>اسحب القطعة لتغيير مكانها</span></div><div id="plan"></div></div>
+    <div class="bill" id="bill" aria-live="polite"></div>
+  </section>
+  <aside class="panel" id="panel"></aside>
+</main>
+<main id="quote" class="quote" hidden></main>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+<noscript>يحتاج الموقع إلى تفعيل JavaScript.</noscript>
+<script src="vendor/three.min.js"></script>
+<script src="data/catalog.js"></script>
+<script src="data/images.js"></script>
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/models.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

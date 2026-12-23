@@ -56,7 +56,16 @@
     $('#city').value = city;
 
     // clear "Request ..." buttons on the home page
-    $('#quickGrid').innerHTML = SERVICES.filter((s) => !s.hidden).map((s) => `
+    $('#quickGrid').innerHTML = `
+      <a href="design/" class="quick__item quick__item--featured quick__item--design">
+        <span class="quick__img"><img src="design/assets/place-majlis.jpg" alt="" loading="lazy"><em class="quick__badge">${svg('design')}${t('dy.open')}</em></span>
+        <span class="quick__body">
+          <span class="quick__ico">${svg('design')}</span>
+          <span class="quick__label">${t('dy.t')}</span>
+          <span class="quick__note">${t('dy.n')}</span>
+          <span class="quick__chev" aria-hidden="true">${svg('arrow')}</span>
+        </span>
+      </a>` + SERVICES.filter((s) => !s.hidden).map((s) => `
       <a ${svcLink(s)} class="quick__item ${s.tone === 'featured' ? 'quick__item--featured' : ''}">
         <span class="quick__img"><img src="${s.img}" onerror="this.onerror=null;this.src='${s.fallback}'" alt="" loading="lazy">${hasCalc(s) ? `<em class="quick__badge">${svg('ruler')}${t('kc.open')}</em>` : ''}</span>
         <span class="quick__body">

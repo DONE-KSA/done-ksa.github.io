@@ -1230,3 +1230,7 @@ html:has(.bg-slides) { background: #d8cdbd; } body:has(.bg-slides) { background:
 .ad-tile__ok { top: 5px; inset-inline-start: 5px; width: 20px; height: 20px; font-size: .7rem; }
 @media (max-width: 560px) { .ad-tiles { gap: 6px; } .ad-tile { width: calc((100% - 18px) / 4); } .ad-tile b { font-size: .66rem; padding: 5px 3px 6px; } }
 .ad-tile { max-width: 124px; }
+
+/* «صمم بنفسك» link in the top bar */
+.nav__design { color: var(--ink-2); font-weight: 600; }
+.nav__design .ico { width: 18px; height: 18px; }
