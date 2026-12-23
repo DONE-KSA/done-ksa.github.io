@@ -701,25 +701,25 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
     if (openId !== r.id || !document.getElementById('dDesign')) return;
     const num = (v) => (v == null || v === '' || !isFinite(Number(v)) ? null : Number(v));
     const m2 = (v) => (v == null ? '—' : Number(v).toLocaleString('en', { maximumFractionDigits: 2 }));
-    let tSale = 0, tCost = 0, missSale = 0, missCost = 0;
+    let tSale = 0, tCost = 0, tSaleC = 0, missSale = 0, missCost = 0;
     const rows = (dz.lines || []).map((l) => {
       const q = num(l.qty) || 0, fromCat = l.code && !l.own && !l.custom;
       const sale = fromCat && num(P.sale[l.code]) != null ? num(P.sale[l.code]) : num(l.price);
       const cost = fromCat ? num(P.cost[l.code]) : null;
       const ts = sale == null ? null : sale * q, tc = cost == null ? null : cost * q;
       if (ts == null) missSale++; else tSale += ts;
-      if (tc == null) missCost++; else tCost += tc;
+      if (tc == null) missCost++; else { tCost += tc; if (ts != null) tSaleC += ts; }
       const tag = fromCat && num(P.sale[l.code]) == null && l.demo ? '<em class="d-demo">تجريبي</em>' : '';
       return `<tr><td><b>${esc(l.name)}</b>${tag}<small>${esc(l.label)}${l.code ? ' · <bdi dir="ltr">' + esc(l.code) + '</bdi>' : ''}</small></td><td>${m2(q)} ${D_UNIT[l.unit] || ''}</td><td>${m2(sale)}</td><td>${m2(cost)}</td><td>${m2(ts)}</td><td>${m2(tc)}</td></tr>`;
     }).join('');
-    const profit = tSale - tCost, pct = tSale ? Math.round((profit / tSale) * 100) : 0;
+    const profit = tSaleC - tCost, pct = tSaleC ? Math.round((profit / tSaleC) * 100) : 0;
     const vat = tSale * PRICING.VAT;
     box.innerHTML = `<h4>${svg('design')}صمم بنفسك — ${esc(dz.placeName || '')} <small dir="ltr">${dz.room ? `${dz.room.L} × ${dz.room.W} × ${dz.room.H} m` : ''}</small></h4>
       <div class="pr-scroll"><table class="pr-table d-table"><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر البيع</th><th>الكلفة</th><th>مجموع البيع</th><th>مجموع الكلفة</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="d-sum">
         <span>البيع: <b>${sarTxt(tSale)}</b> <small>+ ضريبة ${sarTxt(vat)} = ${sarTxt(tSale + vat)}</small></span>
         <span>الكلفة: <b>${sarTxt(tCost)}</b></span>
-        <span class="${profit < 0 ? 'neg' : 'ok'}">الربح: <b>${sarTxt(profit)}</b> <small>${pct}%</small></span>
+        <span class="${profit < 0 ? 'neg' : 'ok'}">الربح${missCost ? ' (على البنود اللي إلها كلفة)' : ''}: <b>${sarTxt(profit)}</b> <small>${pct}%</small></span>
       </div>
       ${missSale || missCost ? `<p class="muted d-miss">${missSale ? `${missSale} بند بدون سعر بيع. ` : ''}${missCost ? `${missCost} بند بدون كلفة — حطها من «الأسعار والحاسبة» ← صمم بنفسك.` : ''}</p>` : ''}
       <div class="d-acts"><a class="btn btn--primary btn--sm" href="design/#req=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${svg('design')}افتح التصميم</a>
