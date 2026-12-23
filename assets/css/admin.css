@@ -353,3 +353,20 @@ html[dir="rtl"] #logout .ico { transform: scaleX(-1); }
 .team__chev .ico, .team__chev svg { width: 17px; height: 17px; }
 .team__more { padding: 0 1rem 1rem; }
 @media (max-width: 560px) { .team__name { flex-direction: column; align-items: flex-start; gap: 0; } }
+
+/* «صمم بنفسك» */
+.side__design { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; border-radius: 12px; color: #E2C285; font-weight: 600; text-decoration: none; margin-top: .4rem; border: 1px dashed rgba(226, 194, 133, .35); }
+.side__design:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.side__design .ico { width: 18px; height: 18px; }
+.dsec--design { background: #FFFBF2; border-color: #F0E2C3; }
+.dsec--design h4 small { color: var(--muted); font-weight: 500; }
+.d-table td small { display: block; color: var(--muted); font-size: .78rem; }
+.d-table td { white-space: nowrap; }
+.d-table td:first-child { white-space: normal; min-width: 180px; }
+.d-demo { font-style: normal; font-size: .7rem; background: #ffe3a8; color: #5c3b00; border-radius: 99px; padding: 0 .45rem; margin-inline-start: .35rem; }
+.d-sum { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: .8rem; font-size: .95rem; }
+.d-sum small { color: var(--muted); }
+.d-sum .ok b { color: var(--green); } .d-sum .neg b { color: var(--danger); }
+.d-miss { margin-top: .4rem; font-size: .85rem; }
+.d-acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.pr-table th small.muted { font-weight: 400; }

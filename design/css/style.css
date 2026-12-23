@@ -86,3 +86,7 @@ body[data-page=home] .brand--app{display:none}
 body:not([data-page=home]) .tools a.btn{display:none}
 .hero h1 .tm{color:#E2C285}
 .hero p .tm{color:#E2C285;font-weight:800}
+
+.sendbtn{width:100%;min-height:52px;font-size:17px}
+.sendf{display:grid;gap:12px;margin-top:8px}.sendf select{width:100%}
+.sent{text-align:center;display:grid;gap:12px}.sent .row{justify-content:center}.sent__ok{width:64px;height:64px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:32px;color:#fff;background:linear-gradient(135deg,#C9A45C,#9E7535)}

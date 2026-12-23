@@ -300,7 +300,7 @@
   function renderDetail() {
     const r = reqs.find((x) => x.id === openId);
     if (!r) { closeRequest(); return; }
-    setTimeout(() => { loadPhotos(r); chatSeen(r); renderRows(); });
+    setTimeout(() => { loadPhotos(r); chatSeen(r); renderRows(); designBox(r); });
     const d = r.data;
     const team = teams.find((t) => t.id === r.teamId);
     const sorted = rankTeams(r);
@@ -328,9 +328,10 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
         <button class="btn btn--ghost danger" data-delete="${r.id}">${svg('trash')}حذف الطلب</button>
       </div>
 
+      ${d.source === 'design' && d.design ? `<section class="dsec dsec--design" id="dDesign"><h4>${svg('design')}صمم بنفسك — ${esc(d.design.placeName || '')} <small dir="ltr">${d.design.room ? `${d.design.room.L} × ${d.design.room.W} × ${d.design.room.H} m` : ''}</small></h4><p class="muted">جاري تحميل الأسعار…</p></section>` : ''}
       <section class="dsec dsec--chat">
-        <h4>${svg('chat')}المحادثة مع العميل وعرض السعر${d.source === 'calc' ? '<small class="chat-src">طلب من الحاسبة</small>' : ''}</h4>
-        ${d.quote ? `<div class="quote-sum"><span>سعر الحاسبة: <b>${sarTxt(d.quote.ex)}</b> غير شامل الضريبة</span><span>شامل الضريبة: <b>${sarTxt(d.quote.inc)}</b></span></div>` : ''}
+        <h4>${svg('chat')}المحادثة مع العميل وعرض السعر${d.source === 'calc' ? '<small class="chat-src">طلب من الحاسبة</small>' : d.source === 'design' ? '<small class="chat-src">طلب من صمم بنفسك</small>' : ''}</h4>
+        ${d.quote ? `<div class="quote-sum"><span>${d.source === 'design' ? 'السعر اللي شافه العميل' : 'سعر الحاسبة'}: <b>${sarTxt(d.quote.ex)}</b> غير شامل الضريبة</span><span>شامل الضريبة: <b>${sarTxt(d.quote.inc)}</b></span></div>` : ''}
         <div class="chat__list" id="aChat">${DoneChat.thread(r.chat, 'a', r.id)}</div>
         <div class="chat-admin">
           <textarea class="input" id="aMsg" rows="2" maxlength="2000" placeholder="اكتب رد للعميل…"></textarea>
@@ -682,6 +683,60 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
     await DoneAPI.deleteTeam($('#tId').value); closeTeam(); toast('تم حذف الفريق'); load();
   });
 
+  /* ================= «صمم بنفسك» REQUESTS ================= */
+  // sale from the prices page (settings.prices.design), cost from the admin-only costs (costs.design)
+  let dPrices = null;
+  async function designPrices() {
+    if (!dPrices) {
+      const [s, c] = await Promise.all([DoneAPI.getSettings(), DoneAPI.getCosts().catch(() => ({}))]);
+      dPrices = { sale: (s && s.prices && s.prices.design) || {}, cost: (c && c.design) || {} };
+    }
+    return dPrices;
+  }
+  async function designBox(r) {
+    const box = document.getElementById('dDesign'), dz = r.data.design;
+    if (!box || !dz) return;
+    let P = { sale: {}, cost: {} };
+    try { P = await designPrices(); } catch (e) { console.warn(e); }
+    if (openId !== r.id || !document.getElementById('dDesign')) return;
+    const num = (v) => (v == null || v === '' || !isFinite(Number(v)) ? null : Number(v));
+    const m2 = (v) => (v == null ? '—' : Number(v).toLocaleString('en', { maximumFractionDigits: 2 }));
+    let tSale = 0, tCost = 0, missSale = 0, missCost = 0;
+    const rows = (dz.lines || []).map((l) => {
+      const q = num(l.qty) || 0, fromCat = l.code && !l.own && !l.custom;
+      const sale = fromCat && num(P.sale[l.code]) != null ? num(P.sale[l.code]) : num(l.price);
+      const cost = fromCat ? num(P.cost[l.code]) : null;
+      const ts = sale == null ? null : sale * q, tc = cost == null ? null : cost * q;
+      if (ts == null) missSale++; else tSale += ts;
+      if (tc == null) missCost++; else tCost += tc;
+      const tag = fromCat && num(P.sale[l.code]) == null && l.demo ? '<em class="d-demo">تجريبي</em>' : '';
+      return `<tr><td><b>${esc(l.name)}</b>${tag}<small>${esc(l.label)}${l.code ? ' · <bdi dir="ltr">' + esc(l.code) + '</bdi>' : ''}</small></td><td>${m2(q)} ${D_UNIT[l.unit] || ''}</td><td>${m2(sale)}</td><td>${m2(cost)}</td><td>${m2(ts)}</td><td>${m2(tc)}</td></tr>`;
+    }).join('');
+    const profit = tSale - tCost, pct = tSale ? Math.round((profit / tSale) * 100) : 0;
+    const vat = tSale * PRICING.VAT;
+    box.innerHTML = `<h4>${svg('design')}صمم بنفسك — ${esc(dz.placeName || '')} <small dir="ltr">${dz.room ? `${dz.room.L} × ${dz.room.W} × ${dz.room.H} m` : ''}</small></h4>
+      <div class="pr-scroll"><table class="pr-table d-table"><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر البيع</th><th>الكلفة</th><th>مجموع البيع</th><th>مجموع الكلفة</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="d-sum">
+        <span>البيع: <b>${sarTxt(tSale)}</b> <small>+ ضريبة ${sarTxt(vat)} = ${sarTxt(tSale + vat)}</small></span>
+        <span>الكلفة: <b>${sarTxt(tCost)}</b></span>
+        <span class="${profit < 0 ? 'neg' : 'ok'}">الربح: <b>${sarTxt(profit)}</b> <small>${pct}%</small></span>
+      </div>
+      ${missSale || missCost ? `<p class="muted d-miss">${missSale ? `${missSale} بند بدون سعر بيع. ` : ''}${missCost ? `${missCost} بند بدون كلفة — حطها من «الأسعار والحاسبة» ← صمم بنفسك.` : ''}</p>` : ''}
+      <div class="d-acts"><a class="btn btn--primary btn--sm" href="design/#req=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${svg('design')}افتح التصميم</a>
+      <button type="button" class="btn btn--ghost btn--sm" data-design-quote="${esc(r.id)}">${svg('chat')}اكتب السعر بالمحادثة</button></div>`;
+  }
+  // put a ready price message in the chat box (the admin can edit it before sending)
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-design-quote]'); if (!b) return;
+    const r = reqs.find((x) => x.id === b.dataset.designQuote); if (!r) return;
+    const P = await designPrices().catch(() => ({ sale: {} }));
+    const num = (v) => (v == null || v === '' || !isFinite(Number(v)) ? null : Number(v));
+    let t = 0; (r.data.design.lines || []).forEach((l) => { const s = l.code && !l.own && !l.custom && num(P.sale[l.code]) != null ? num(P.sale[l.code]) : num(l.price); if (s != null) t += s * (num(l.qty) || 0); });
+    const m = $('#aMsg'); if (!m) return;
+    m.value = `مرحباً ${r.data.name}،\nراجعنا تصميمك (${r.data.design.placeName}). السعر النهائي للتوريد والتنفيذ: ${sarTxt(t)} غير شامل الضريبة، و${sarTxt(t * (1 + PRICING.VAT))} شامل الضريبة.\nإذا مناسب لك منحدد موعد التنفيذ. قلنالك تمّ ✓`;
+    m.focus(); m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
   /* ================= PRICES & CALCULATOR ================= */
   // sale prices → public settings "prices" (customers see them); costs → admin-only "costs"
   let SALEP = {}, COSTP = {}, prLoaded = false, prDirty = false;
@@ -697,7 +752,10 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
 
   // one marble price per m² for sinks, countertops and table tops (the same row shows under each)
   const MARBLE_ROW = { l: 'رخام (للمتر المربع) — مغاسل وأسطح مطابخ وطاولات', path: ['stone', 'marble'] };
+  const D_UNIT = { m2: 'م²', m: 'متر طولي', pc: 'قطعة' };
+  const designItems = () => (window.DM_CATALOG || []);
   function prRows(p) {
+    if (p.kind === 'design') return designItems().map((i) => ({ l: `<bdi dir="ltr">${esc(i.code)}</bdi> ${esc(i.name)} <small class="muted">(لكل ${D_UNIT[i.unit] || 'قطعة'})</small>`, path: ['design', i.code], ph: i.price }));
     if (p.kind === 'kitchen') return [{ l: 'بورسلان: السطح (للمتر الطولي)', path: ['kitchen', 'lm'] }, { l: 'بورسلان: إضافة جدران المطبخ (للمتر الطولي)', path: ['kitchen', 'walls'] },
       { l: 'فتحة غاز (للفتحة)', path: ['kitchen', 'gas'] }, { l: 'فتحة حوض (للفتحة)', path: ['kitchen', 'sinkCut'] }, MARBLE_ROW];
     if (p.kind === 'sink') return [...PRICING.SINK_LENGTHS.map((L) => ({ l: `${L} × 55 × 25 سم`, path: ['sink', String(L), prTab.sink] })), { l: 'الحوض الثاني (إضافة للمغسلة بحوضين)', path: ['sink', 'double'] }, MARBLE_ROW];
@@ -717,8 +775,8 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
     return { txt: sar(p), pct: pct + '%', cls: p < 0 ? 'neg' : pct < 15 ? 'low' : 'ok' };
   }
   function prTable(p) {
-    const cell = (side, path) => { const v = getP(side === 'sale' ? SALEP : COSTP, path); return `<input class="input pr-in" type="number" inputmode="decimal" min="0" step="any" data-side="${side}" data-path='${JSON.stringify(path)}' value="${v == null ? '' : v}">`; };
-    const rows = prRows(p).map((r) => { const m = prMargin(r.path); return `<tr><th>${r.l}</th><td>${cell('cost', r.path)}</td><td>${cell('sale', r.path)}</td><td class="pr-m ${m.cls}">${m.txt}</td><td class="pr-pct ${m.cls}">${m.pct}</td></tr>`; }).join('');
+    const cell = (side, path, ph) => { const v = getP(side === 'sale' ? SALEP : COSTP, path); return `<input class="input pr-in" type="number" inputmode="decimal" min="0" step="any" data-side="${side}" data-path='${JSON.stringify(path)}' value="${v == null ? '' : v}"${ph != null ? ` placeholder="${ph} تجريبي"` : ''}>`; };
+    const rows = prRows(p).map((r) => { const m = prMargin(r.path); return `<tr><th>${r.l}</th><td>${cell('cost', r.path)}</td><td>${cell('sale', r.path, r.ph)}</td><td class="pr-m ${m.cls}">${m.txt}</td><td class="pr-pct ${m.cls}">${m.pct}</td></tr>`; }).join('');
     const tabs = p.kind === 'sink'
       ? `<div class="kc-chips pr-sub">${PRICING.SINK_TYPES.map((t, i) => `<button type="button" class="kc-chip ${prTab.sink === i ? 'on' : ''}" data-pr-sink="${i}">${t}</button>`).join('')}</div><p class="muted pr-hint">المغسلة بحوضين (داخلي أو خارجي) = سعر نفس النوع + الحوض الثاني. الطول اللي بين مقاسين ياخذ سعر المقاس الأكبر.</p>`
       : p.kind === 'table'
@@ -738,9 +796,10 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
   }
   function renderPricing(openId) {
     const open = openId != null ? openId : [...document.querySelectorAll('#prList details[open]')].map((d) => d.dataset.id);
-    $('#prList').innerHTML = PRICING.products(SALEP).map((p) => `
+    const DESIGN_P = designItems().length ? [{ id: 'selfdesign', name: 'صمم بنفسك (أصناف التصميم)', kind: 'design', unit: 'pc' }] : [];
+    $('#prList').innerHTML = [...PRICING.products(SALEP), ...DESIGN_P].map((p) => `
       <details class="panel pr-acc" data-id="${p.id}" ${[].concat(open).includes(p.id) ? 'open' : ''}>
-        <summary><b>${p.name}</b><small>${p.kind === 'sink' ? 'لكل مغسلة حسب الطول' : p.kind === 'table' ? 'لكل طاولة حسب المقاس' : 'لكل ' + PRICING.UNITS[p.unit]}</small>
+        <summary><b>${p.name}</b><small>${p.kind === 'design' ? 'سعر كل صنف بوحدته — الفاضي بيضل بسعره التجريبي' : p.kind === 'sink' ? 'لكل مغسلة حسب الطول' : p.kind === 'table' ? 'لكل طاولة حسب المقاس' : 'لكل ' + PRICING.UNITS[p.unit]}</small>
           ${p.custom ? `<button type="button" class="kc-x" data-pr-del="${p.id}" title="حذف المنتج">×</button>` : ''}</summary>
         ${prTable(p)}
       </details>`).join('');
@@ -844,7 +903,7 @@ ${location.origin}${location.pathname.replace(/admin.html$/, '')}` },
     try {
       await DoneAPI.saveSettings({ prices: SALEP });
       await DoneAPI.saveCosts(COSTP);
-      prDirty = false; $('#prSave').classList.remove('pulse'); toast('تم حفظ الأسعار والكلف');
+      prDirty = false; dPrices = null; $('#prSave').classList.remove('pulse'); toast('تم حفظ الأسعار والكلف');
       window.DoneCalc.setPrices(SALEP, COSTP);
     } catch { toast('ما انحفظت الأسعار — سجّل دخولك من جديد وجرّب'); }
   });

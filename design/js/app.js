@@ -160,7 +160,7 @@
       <p class="lbl">أسعار الأصناف</p>${seg('vatmode', [['add', 'بدون الضريبة'], ['incl', 'شاملة الضريبة']], P.vatMode)}<p class="lbl">كمية البلاط</p>${seg('round', [['exact', 'بالمتر بالضبط'], ['tile', 'حبات كاملة'], ['box', 'كراتين كاملة']], P.round)}</div>
       <div class="card"><h3>بنود إضافية</h3>${P.extras.map((x, i) => `<div class="row ext">${field('البند', `pricing.extras.${i}.name`, x.name, { t: 'text' })}${field('السعر', `pricing.extras.${i}.price`, x.price, { t: 'opt', u: 'ر.س' })}<button class="ic" data-act="del-ext" data-i="${i}" aria-label="حذف البند">${ico.x}</button></div>`).join('')}<button class="btn soft" data-act="add-ext">إضافة بند</button></div>
       <div class="card"><h3>الزبون</h3>${field('الاسم', 'customer.name', D.customer.name, { t: 'text' })}${field('الجوال', 'customer.phone', D.customer.phone, { t: 'text' })}${field('ملاحظات تظهر في العرض', 'customer.note', D.customer.note, { t: 'text' })}<label class="ck"><input type="checkbox" data-prices ${P.showPrices ? 'checked' : ''}> إظهار سعر كل صنف للزبون</label></div>
-      <div class="row"><button class="btn" data-act="print">طباعة أو حفظ PDF</button><button class="btn ghost" data-act="step" data-v="2">تعديل التصميم</button></div></aside><div id="sheet"></div>`; drawSheet();
+      ${ADMIN_REQ ? `<p class="warn">هذا تصميم طلب <b dir="ltr">#${esc(ADMIN_REQ)}</b>${D.customer.name ? ` — العميل: ${esc(D.customer.name)}` : ''}</p>` : `<button class="btn gold sendbtn" data-act="send">${D.sent ? 'أرسل التعديلات كطلب جديد' : 'أرسل التصميم واطلب التنفيذ من تمّ'}</button>${D.sent ? `<p class="muted">انبعت هذا التصميم بطلب رقم <b dir="ltr">#${esc(D.sent)}</b></p>` : ''}`}<div class="row"><button class="btn" data-act="print">طباعة أو حفظ PDF</button><button class="btn ghost" data-act="step" data-v="2">تعديل التصميم</button></div></aside><div id="sheet"></div>`; drawSheet();
   }
   function drawSheet() {
     res = C.compute(D, find); const P = D.pricing, sp = P.showPrices, A = res.areas, nums = {}; let n = 0; const rows = res.lines.map(l => { n++; if (l.group === 'obj') D.objects.filter(o => o.id === l.key || (!l.custom && !l.own && l.item && C.codeKey(o.code) === l.item.code && l.label !== 'سطح طاولة')).forEach(o => { if (!nums[o.id]) nums[o.id] = n; }); return Object.assign({ n }, l); });
@@ -240,7 +240,7 @@
   });
   document.addEventListener('click', async e => {
     if (e.target.closest('[data-close]')) return $('#dlg').close(); const b = e.target.closest('[data-act]'); if (!b) return; const d = b.dataset, v = d.v, o = d.id && D && ob(d.id);
-    if (D && !/^(home|catalog|step|next|view|pins|pin|sel|browse|print|edit-item|new-item|try)$/.test(d.act)) D.dirty = true;
+    if (D && !/^(home|catalog|step|next|view|pins|pin|sel|browse|print|edit-item|new-item|try|send)$/.test(d.act)) D.dirty = true;
     switch (d.act) {
       case 'home': home(); break; case 'catalog': cf = ''; catalog(); break; case 'step': go(+v); break; case 'next': go(step + 1); break;
       case 'start': D = C.newDesign(v); quick = ''; if (scene) scene.mode = 'persp'; go(0); break; case 'open': D = JSON.parse(JSON.stringify(S.designs.get(d.id))); go(0); break;
@@ -261,6 +261,7 @@
       case 'bz': o.custom[d.k] = d.k === 'bowls' ? +v : v; live(); drawPanel(); break;
       case 'vatmode': D.pricing.vatMode = v; drawQuoteSeg(b); break; case 'round': D.pricing.round = v; drawQuoteSeg(b); break;
       case 'add-ext': D.pricing.extras.push({ id: C.uid('x'), name: '', price: null }); drawQuote(); break; case 'del-ext': D.pricing.extras.splice(+d.i, 1); drawQuote(); break;
+      case 'send': sendDesign(); break;
       case 'print': print(); break; case 'edit-item': editItem(d.code); break; case 'new-item': editItem(d.code || '', $('#dlg').open ? catalog : null, d.target); break;
       case 'tpl': download('قالب-الأسعار.csv', S.template(), 'text/csv'); break; case 'backup': download('done-design-backup.json', S.backup(), 'application/json'); break;
       case 'purge': if (await ask('حذف الأصناف التجريبية؟', 'التصاميم التي تستخدمها ستطلب منك أصنافاً بديلة.', 'حذف')) { await S.removeItems(S.list().filter(i => i.demo).map(i => i.code)); after(); } else catalog(); break;
@@ -272,6 +273,67 @@
     select: id => { if (id !== sel) pick(id); }, center: id => { const e = C.resolve(D, find).find(x => x.ob.id === id), f = C.footprint({ wall: e.wall, pos: e.pos, off: e.off }, e.dm, D.room); return [(f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2]; },
     move: (id, x, y) => { const o = ob(id); if (!o) return; D.dirty = true; detach(o); C.place(o, dimOf(o), D.room, x, y, C.CATS[o.cat].mount === 'wall'); live(); }, done: () => drawPanel()
   });
-  S.open().then(() => { home(); document.body.classList.add('ready'); });
+
+  /* ===== إرسال التصميم لتمّ: يوصل كطلب لصفحة المدير ===== */
+  const UNIT_AR = { m2: 'م²', m: 'م.ط', pc: 'قطعة' };
+  function sendDesign() {
+    if (typeof DoneAPI === 'undefined') return toast('الإرسال غير متاح حالياً', true);
+    const r = C.compute(D, find);
+    if (!r.lines.length) return toast('صمّم المكان واختر الأصناف أولاً', true);
+    const sess = DoneAPI.customerSession() || {};
+    const name0 = sess.name || D.customer.name || '', ph = sess.phone ? '0' + DoneAPI.normPhone(sess.phone) : (D.customer.phone || '');
+    const cities = (typeof CITIES !== 'undefined' ? CITIES.ar : []);
+    dialog(`<div class="dh"><h2>أرسل تصميمك لتمّ</h2><button class="ic" data-close aria-label="إغلاق">${ico.x}</button></div>
+      <p class="lead">بنشوف تصميمك وبنرجعلك بالسعر النهائي وموعد التنفيذ.</p>
+      <form id="sendf" class="sendf" novalidate>
+        <label class="f"><span>الاسم</span><span class="in"><input id="sName" autocomplete="name" value="${val(name0)}"></span></label>
+        <label class="f"><span>رقم الجوال</span><span class="in"><input id="sPhone" type="tel" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX" maxlength="13" value="${val(ph)}"></span></label>
+        <label class="f"><span>المدينة</span><select id="sCity"><option value="">اختر المدينة</option>${cities.map((c, i) => `<option value="${i}">${esc(c)}</option>`).join('')}</select></label>
+        <label class="f"><span>ملاحظات (اختياري)</span><span class="in"><input id="sNote" value="${val(D.customer.note)}"></span></label>
+        <p class="err" id="sErr"></p>
+        <div class="row end"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn" id="sGo">إرسال الطلب</button></div>
+      </form>`, 'small');
+    $('#sendf').onsubmit = async ev => {
+      ev.preventDefault();
+      const name = $('#sName').value.trim(), p = DoneAPI.normPhone($('#sPhone').value), city = $('#sCity').value;
+      const err = name.length < 2 ? 'اكتب اسمك' : !/^5\d{8}$/.test(p) ? 'اكتب رقم جوال صحيح يبدأ بـ 05' : city === '' ? 'اختر المدينة' : '';
+      $('#sErr').textContent = err; if (err) return;
+      const btn = $('#sGo'); btn.disabled = true; btn.textContent = 'جاري الإرسال…';
+      try {
+        if (!sess.phone || DoneAPI.normPhone(sess.phone) !== p || !sess.name) await DoneAPI.customerRegister(name, p);
+        D.customer.name = name; D.customer.phone = '0' + p; D.customer.note = $('#sNote').value.trim();
+        const rr = C.compute(D, find), A = rr.areas;
+        const lines = rr.lines.map(l => ({ code: l.code || '', name: l.name || '', label: l.label || '', unit: l.unit || 'pc', qty: l.qty, price: l.price, total: l.total, demo: !!l.demo, own: !!l.own, custom: !!l.custom }));
+        const items = rr.lines.filter(l => l.item && !l.item.base).map(l => { const it = Object.assign({}, l.item); delete it.img; return it; });
+        const doc = JSON.parse(JSON.stringify(D)); delete doc.dirty;
+        const place = C.PLACES[D.place].name, size = `${D.room.L} × ${D.room.W} × ${D.room.H} م`;
+        const data = {
+          services: ['design'], property: '', area: C.r2(A.floor), material: '', needDesign: true, cabinetType: '', adsItems: [],
+          notes: `صمم بنفسك: ${place} ${size}` + (D.customer.note ? '\n' + D.customer.note : ''), photos: [],
+          city, district: '', address: '', date: '', slot: '', name, phone: '+966' + p, email: '', contact: 'whatsapp', source: 'design',
+          quote: { lines: lines.map(l => ({ k: l.name, q: l.qty, u: l.unit, p: l.total })), ex: rr.before, vat: rr.vat, inc: rr.total },
+          design: { no: quoteNo(), place: D.place, placeName: place, room: { L: D.room.L, W: D.room.W, H: D.room.H }, lines, items,
+            totals: { sub: rr.sub, disc: rr.disc, before: rr.before, vat: rr.vat, total: rr.total }, doc }
+        };
+        const req = await DoneAPI.createRequest(data);
+        D.sent = req.id; D.dirty = true; save();
+        dialog(`<div class="sent"><div class="sent__ok">✓</div><h2>وصل طلبك</h2><p class="lead">رقم طلبك <b dir="ltr">#${esc(req.id)}</b>. فريق تمّ رح يراجع التصميم ويتواصل معك بالسعر النهائي.<br>والتنفيذ؟ لا تشيل همّ… قلنالك <b>تمّ</b></p>
+          <div class="row end"><a class="btn ghost" href="../">طلباتي على موقع تمّ</a><button class="btn" data-close>تمام</button></div></div>`, 'small');
+      } catch (x) {
+        console.error(x); btn.disabled = false; btn.textContent = 'إرسال الطلب';
+        $('#sErr').textContent = 'ما انبعت الطلب، تأكد من الإنترنت وجرّب مرة ثانية';
+      }
+    };
+  }
+
+  let ADMIN_REQ = null;
+  DoneLink.prices().then(() => S.open()).then(async () => {
+    const r = await DoneLink.fromHash();
+    if (r && r.doc) {
+      if (r.items.length) await S.putItems(r.items.filter(i => !S.find(i.code)));
+      ADMIN_REQ = r.id; D = r.doc; D.id = 'req-' + r.id; go(3); toast('فتحت تصميم الطلب #' + r.id);
+    } else { home(); if (r && r.error) toast(r.error, true); }
+    document.body.classList.add('ready');
+  });
   window.DMApp = { get design() { return D; }, get scene() { ensureScene(); return scene; }, get result() { return res; } };
 })();
