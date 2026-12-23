@@ -240,6 +240,7 @@
   });
   document.addEventListener('click', async e => {
     if (e.target.closest('[data-close]')) return $('#dlg').close(); const b = e.target.closest('[data-act]'); if (!b) return; const d = b.dataset, v = d.v, o = d.id && D && ob(d.id);
+    if (!DoneLink.admin && /^(catalog|edit-item|new-item|purge|tpl|backup)$/.test(d.act)) return;
     if (D && !/^(home|catalog|step|next|view|pins|pin|sel|browse|print|edit-item|new-item|try|send)$/.test(d.act)) D.dirty = true;
     switch (d.act) {
       case 'home': home(); break; case 'catalog': cf = ''; catalog(); break; case 'step': go(+v); break; case 'next': go(step + 1); break;

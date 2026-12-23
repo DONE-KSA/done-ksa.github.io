@@ -3,6 +3,9 @@
    - المدير يفتح تصميم طلب: design/#req=DN-123456 */
 window.DoneLink = (function () {
   const has = () => typeof DoneAPI !== 'undefined';
+  /* only a signed-in admin (same browser as the admin page) can add, edit or delete items */
+  const admin = (() => { try { return !!JSON.parse(localStorage.getItem('done.auth')); } catch (e) { return false; } })();
+  if (admin) document.documentElement.classList.add('is-admin');
   const within = (p, ms, def) => Promise.race([p, new Promise(r => setTimeout(() => r(def), ms))]);
 
   async function prices() {
@@ -33,5 +36,5 @@ window.DoneLink = (function () {
     } catch (e) { console.warn(e); return { error: 'ما قدرنا نفتح الطلب. سجّل دخولك بصفحة المدير وجرّب.' }; }
   }
 
-  return { prices, fromHash, reqId };
+  return { prices, fromHash, reqId, admin };
 })();

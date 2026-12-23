@@ -90,3 +90,21 @@ body:not([data-page=home]) .tools a.btn{display:none}
 .sendbtn{width:100%;min-height:52px;font-size:17px}
 .sendf{display:grid;gap:12px;margin-top:8px}.sendf select{width:100%}
 .sent{text-align:center;display:grid;gap:12px}.sent .row{justify-content:center}.sent__ok{width:64px;height:64px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:32px;color:#fff;background:linear-gradient(135deg,#C9A45C,#9E7535)}
+/* ===== customers only pick: no item editing, no item/design lists in the top bar ===== */
+html:not(.is-admin) [data-act=catalog],html:not(.is-admin) .tools [data-act=home],html:not(.is-admin) [data-act=edit-item],html:not(.is-admin) [data-act=new-item],html:not(.is-admin) [data-act=purge]{display:none!important}
+/* ===== home: the same photo background as the main site ===== */
+html{background:#d8cdbd}body[data-page=home]{background:transparent}
+.bg-slides{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#d8cdbd url(../../assets/img/hero/vanity-l.jpg) center/cover no-repeat;pointer-events:none}
+.bg-slide{position:absolute;inset:-3%;background:center/cover no-repeat;opacity:0;transition:opacity 1.8s ease;will-change:opacity,transform}
+.bg-slide.on{opacity:1;animation:bgZoom 11s ease-out forwards}.bg-slide.first{transition:none}
+@keyframes bgZoom{from{transform:scale(1.02)}to{transform:scale(1.1)}}
+.bg-slides::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,0) 70%,rgba(30,22,12,.18) 100%)}
+.bg-dots{position:fixed;z-index:5;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:7px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.7);backdrop-filter:blur(6px)}
+.bg-dots i{width:7px;height:7px;border-radius:50%;background:rgba(158,117,53,.3);transition:background .4s,width .4s}.bg-dots i.on{width:18px;border-radius:4px;background:#A8803C}
+body:not([data-page=home]) .bg-slides,body:not([data-page=home]) .bg-dots{display:none}
+.hero{background:none;color:var(--ink);min-height:clamp(480px,74vh,780px);padding:104px 24px 48px}.hero::after{display:none}
+.herotxt{background:rgba(255,255,255,.8);backdrop-filter:blur(12px) saturate(1.1);border:1px solid rgba(255,255,255,.7);border-radius:28px;padding:28px 38px 34px;box-shadow:0 20px 50px -24px rgba(60,40,15,.45);gap:14px}
+.lockup img{width:clamp(200px,20vw,280px)}.lockup span{color:#A8803C}.lockup span::before,.lockup span::after{background:#C9A45C}
+.hero h1{color:var(--ink);margin-top:0}.hero p{color:var(--soft)}.hero h1 .tm,.hero p .tm{color:#A8803C}
+body[data-page=home] .wrap{background:rgba(255,255,255,.86);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);border-radius:28px;box-shadow:0 24px 60px -28px rgba(60,40,15,.5);margin:0 auto 70px}
+@media(max-width:760px){.bg-slides{background-image:url(../../assets/img/hero/vanity-s.jpg)}.bg-dots{display:none}.hero{padding:84px 14px 30px}.herotxt{padding:20px 18px 24px}body[data-page=home] .wrap{margin:0 12px 40px;padding:24px 14px 30px}}

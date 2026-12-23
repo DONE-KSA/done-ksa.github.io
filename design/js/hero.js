@@ -1,52 +1,46 @@
-/* واجهة الصفحة الرئيسية: صور تتبدل بتلاشٍ ناعم وحركة بطيئة.
-   لإضافة صورة: ضعها في assets وأضف سطراً هنا. at = موضع القص، o = مركز التكبير، dx/dy = اتجاه الحركة. */
+/* واجهة «صمم بنفسك»: نفس خلفية موقع تمّ الرئيسي، صور من شغلنا تتبدل ببطء خلف الصفحة كلها.
+   لإضافة صورة: ضعها في assets/img/hero بنسختين (-l للشاشات العريضة، -s للجوال) وأضف اسمها في IDS. */
 window.DMHero = (function () {
-  const SLIDES = [
-    { src: 'vanity-l.jpg', name: 'مغسلة', css: '--at:50% 50%;--o:50% 45%;--dx:1.5%' },
-    { src: 'kitchen-l.jpg', name: 'مطبخ', css: '--at:50% 50%;--o:55% 45%;--dx:-1.5%' },
-    { src: 'marble-l.jpg', name: 'رخام', css: '--at:50% 40%;--o:50% 30%;--dx:1%;--dy:1%' },
-    { src: 'table-l.jpg', name: 'طاولة', css: '--at:50% 50%;--o:45% 55%;--dx:-1%;--dy:-1%' }
-  ];
-  const HOLD = 7000, FADE = 2000;
+  const IDS = ['vanity', 'kitchen', 'marble', 'table', 'glass', 'cabinets', 'parquet', 'aluminium', 'grass'];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg>', PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>';
-  let root = null, at = 0, paused = false, timer = 0, rest = 0;
+  let box = null, dots = null, slides = [], at = -1, timer = 0;
+
+  function bg() {
+    if (box) return;
+    box = document.createElement('div'); box.className = 'bg-slides'; box.setAttribute('aria-hidden', 'true');
+    document.body.prepend(box);
+    const size = matchMedia('(max-width: 760px)').matches ? 's' : 'l';
+    const src = id => `../assets/img/hero/${id}-${size}.jpg`;
+    slides = IDS.map(id => { const d = document.createElement('div'); d.className = 'bg-slide'; d.dataset.src = src(id); box.appendChild(d); return d; });
+    dots = document.createElement('div'); dots.className = 'bg-dots'; dots.setAttribute('aria-hidden', 'true');
+    dots.innerHTML = IDS.map(() => '<i></i>').join(''); document.body.appendChild(dots);
+    slides[0].classList.add('first');
+    show(0).then(() => setTimeout(() => slides[0].classList.remove('first'), 50));
+  }
+  const load = k => new Promise(res => {
+    const s = slides[k]; if (s.dataset.ok) return res();
+    const im = new Image(); im.onload = () => { s.style.backgroundImage = `url("${s.dataset.src}")`; s.dataset.ok = 1; res(); }; im.onerror = res; im.src = s.dataset.src;
+  });
+  async function show(k) {
+    await load(k); if (!slides[k].dataset.ok) return;
+    slides.forEach((s, j) => { if (j !== k) s.classList.remove('on'); });
+    slides[k].classList.remove('on'); void slides[k].offsetWidth; slides[k].classList.add('on');
+    [...dots.children].forEach((d, j) => d.classList.toggle('on', j === k));
+    at = k; load((k + 1) % IDS.length);
+  }
+  function run() { clearInterval(timer); if (!calm.matches) timer = setInterval(() => { if (!document.hidden && document.body.dataset.page === 'home') show((at + 1) % IDS.length); }, 7000); }
 
   function html() {
-    return `<section class="hero" aria-label="صمم بنفسك"><div class="slides" aria-hidden="true">${SLIDES.map((s, i) => `<div class="${s.cls || ''}${i === at ? ' on' : ''}"><img ${i === at ? '' : 'data-'}src="../assets/img/hero/${s.src}" alt="" style="${s.css}"></div>`).join('')}</div>
-      <div class="herotxt"><div class="lockup"><img src="../assets/img/logo-light.svg" alt="تمّ DONE" width="760" height="200"><span>صمم بنفسك</span></div><h1>صمّم مكانك بنفسك<br>والتنفيذ علينا بـ <span class="tm">تمّ</span></h1><p>اختر نوع المكان وأدخل مقاساته، ثم اختر اللون والشكل اللي يليق فيك، وشوف السعر فوراً.<br>والتنفيذ؟ لا تشيل همّ… قلنالك <b class="tm">تمّ</b></p><button class="btn gold" data-hero="start">ابدأ التصميم</button></div>
-      <div class="heronav">${SLIDES.map((s, i) => `<button data-hero="${i}" aria-label="صورة ${i + 1}: ${s.name}"><i></i></button>`).join('')}<button data-hero="pause"></button></div></section>`;
+    return `<section class="hero" aria-label="صمم بنفسك">
+      <div class="herotxt"><div class="lockup"><img src="../assets/img/logo.svg" alt="تمّ DONE" width="760" height="200"><span>صمم بنفسك</span></div><h1>صمّم مكانك بنفسك<br>والتنفيذ علينا بـ <span class="tm">تمّ</span></h1><p>اختر نوع المكان وأدخل مقاساته، ثم اختر اللون والشكل اللي يليق فيك، وشوف السعر فوراً.<br>والتنفيذ؟ لا تشيل همّ… قلنالك <b class="tm">تمّ</b></p><button class="btn gold" data-hero="start">ابدأ التصميم</button></div></section>`;
   }
-  const slides = () => Array.from(root.querySelectorAll('.slides>div'));
-  function load(i) { const m = slides()[i].firstElementChild; if (m.dataset.src) { m.src = m.dataset.src; m.removeAttribute('data-src'); } return m.decode().catch(() => { }); }
-  function playing() { return !paused && !calm.matches && !document.hidden; }
-
-  function paint() {
-    const go = playing();
-    slides().forEach((d, i) => { d.classList.toggle('on', i === at); d.classList.toggle('move', go && i === at); });
-    root.querySelectorAll('.heronav button').forEach((b, i) => { if (i === at) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-    const b = root.querySelector('[data-hero=pause]'); b.hidden = calm.matches; b.innerHTML = paused ? PLAY : PAUSE; b.setAttribute('aria-label', paused ? 'تشغيل حركة الصور' : 'إيقاف حركة الصور');
-  }
-  /* لا تتبدل الصورة إلا بعد اكتمال تحميلها، والسابقة تكمل حركتها حتى تختفي */
-  async function to(i) {
-    clearTimeout(timer); const el = root; await load(i); if (root !== el) return;
-    const old = slides()[at]; at = i; paint();
-    if (playing() && old !== slides()[at]) { old.classList.add('move'); clearTimeout(rest); rest = setTimeout(() => { if (root === el && !old.classList.contains('on')) old.classList.remove('move'); }, FADE); }
-    queue();
-  }
-  function queue() { clearTimeout(timer); if (root && playing()) { const n = (at + 1) % SLIDES.length; load(n); timer = setTimeout(() => to(n), HOLD); } }
-  function refresh() { if (root) { paint(); queue(); } }
-
   function mount(home) {
-    root = home.querySelector('.hero');
-    root.addEventListener('click', e => {
-      const b = e.target.closest('[data-hero]'); if (!b) return; const v = b.dataset.hero;
-      if (v === 'start') { const h = document.getElementById('places'); h.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }); h.focus({ preventScroll: true }); }
-      else if (v === 'pause') { paused = !paused; refresh(); } else to(+v);
+    bg(); run();
+    home.querySelector('.hero').addEventListener('click', e => {
+      if (!e.target.closest('[data-hero=start]')) return;
+      const h = document.getElementById('places'); h.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }); h.focus({ preventScroll: true });
     });
-    refresh();
   }
-  function stop() { clearTimeout(timer); clearTimeout(rest); root = null; }
-  document.addEventListener('visibilitychange', refresh); calm.addEventListener('change', refresh);
+  function stop() { }
   return { html, mount, stop };
 })();
