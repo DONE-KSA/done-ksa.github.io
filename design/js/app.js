@@ -13,7 +13,7 @@
   function dialog(html, cls) { const d = $('#dlg'); d.className = cls || ''; d.innerHTML = html; if (!d.open) d.showModal(); }
 
   /* ---------- مكوّنات ---------- */
-  const thumb = (it, cls) => { const s = S.img(it); return s ? `<img class="${cls || 'th'}${it.unit === 'pc' && !it.demo ? ' ct' : ''}" src="${esc(s)}" alt="${esc(it.name || it.code)}">` : `<span class="${cls || 'th'} noimg">بدون صورة</span>`; };
+  const thumb = (it, cls) => { const s = S.img(it); return s ? `<img class="${cls || 'th'}${it.unit === 'pc' && !it.demo ? ' ct' : ''}" loading="lazy" ${S.src(s) ? `src="${esc(S.src(s))}"` : `src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-tile="${esc(s)}"`} alt="${esc(it.name || it.code)}">` : `<span class="${cls || 'th'} noimg">بدون صورة</span>`; };
   const tag = it => it.demo ? '<i class="tag demo">تجريبي</i>' : '';
   const sizeTxt = it => { const u = it.unit === 'pc' ? [it.w, it.d, it.h] : [it.w, it.h]; return u.filter(Boolean).length > 1 ? u.filter(Boolean).join(' × ') + ' سم' : 'المقاس غير مسجل'; };
   const priceTxt = it => C.num(it.price) == null ? '<b class="noprice">السعر غير مدخل</b>' : `<b>${money(C.num(it.price))}</b> ر.س / ${C.UNITS[it.unit]}`;
@@ -28,12 +28,12 @@
   }
   const picker = (label, target, code, cat) => `<div class="pick" data-target="${target}" data-cat="${cat}"><div class="pickrow"><label><span>${label}</span><input class="code" dir="ltr" data-code-in value="${val(code)}" placeholder="رقم الصنف" autocomplete="off" spellcheck="false"></label><button type="button" class="btn soft" data-act="browse">اختر بالصور</button></div><div class="out">${resultCard(code, target)}</div></div>`;
 
-  function getTarget(t) { const p = t.split(':'); if (p[0] === 'surf') return D.surf[p[1]]; const o = ob(p[1]); return p[2] === 'mat' ? o.custom.mat : o[p[2]]; }
+  function getTarget(t) { const p = t.split(':'); if (p[0] === 'wall') return p[1] === 'all' ? (tiled().map(w => D.surf.codes[w])[0] || '') : D.surf.codes[p[1]]; if (p[0] === 'surf') return D.surf[p[1]]; const o = ob(p[1]); return p[2] === 'mat' ? o.custom.mat : o[p[2]]; }
   /* يرجع رسالة خطأ إن كان نوع الصنف لا يناسب المكان */
   function setTarget(t, code) {
-    D.dirty = true; const p = t.split(':'), it = find(code), need = p[0] === 'surf' ? (p[1] === 'skirting' ? 'skirting' : 'tile') : (p[2] === 'mat' || p[2] === 'top') ? 'tile' : ob(p[1]).cat;
+    D.dirty = true; const p = t.split(':'), it = find(code), need = p[0] === 'wall' ? 'tile' : p[0] === 'surf' ? (p[1] === 'skirting' ? 'skirting' : 'tile') : (p[2] === 'mat' || p[2] === 'top') ? 'tile' : ob(p[1]).cat;
     if (it && it.cat !== need && !(need === 'other')) return `هذا الرقم مسجل كـ«${C.CATS[it.cat].name}» وليس «${C.CATS[need].name}»`;
-    if (p[0] === 'surf') D.surf[p[1]] = code; else { const o = ob(p[1]); if (p[2] === 'mat') o.custom.mat = code; else { o[p[2]] = code; if (p[2] === 'code') { delete o.price; if (o.cat !== 'tbase') delete o.size; } C.clampObj(o, dimOf(o), D.room); } } return '';
+    if (p[0] === 'wall') (p[1] === 'all' ? tiled() : [p[1]]).forEach(w => { D.surf.codes[w] = code; }); else if (p[0] === 'surf') D.surf[p[1]] = code; else { const o = ob(p[1]); if (p[2] === 'mat') o.custom.mat = code; else { o[p[2]] = code; if (p[2] === 'code') { delete o.price; if (o.cat !== 'tbase') delete o.size; } C.clampObj(o, dimOf(o), D.room); } } return '';
   }
 
   /* ---------- تحديث ---------- */
@@ -56,7 +56,7 @@
   function drawBill() {
     const w = C.layoutWarnings(D, find), hard = res.warn.filter(x => !x.soft), all = hard.concat(res.warn.filter(x => x.soft)).map(x => x.t).concat(w);
     $('#bill').innerHTML = `<div class="tot"><span>${res.missing ? 'المجموع حتى الآن' : 'الإجمالي'} ${D.pricing.vatMode === 'none' ? '' : 'مع الضريبة'}</span><strong>${money(res.total)}</strong><span>ر.س</span>${res.demo ? '<i class="tag demo">فيه أسعار تجريبية</i>' : ''}</div>
-      <div class="meas"><span>أرضية <b>${qty(res.areas.floor)}</b> م²</span><span>جدران <b>${qty(res.areas.main + res.areas.accent)}</b> م²</span></div>
+      <div class="meas"><span>أرضية <b>${qty(res.areas.floor)}</b> م²</span><span>جدران <b>${qty(res.areas.tiled)}</b> م²</span></div>
       ${all.length ? `<details class="alerts"><summary>${all.length} ${all.length > 2 && all.length < 11 ? 'تنبيهات' : 'تنبيه'}</summary><ul>${all.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : '<span class="fine">لا توجد تنبيهات</span>'}
       <button class="btn gold" data-act="next">${step === 2 ? 'عرض الكميات والسعر' : 'التالي: ' + STEPS[step + 1]}</button>`;
   }
@@ -84,25 +84,30 @@
   /* ---------- اللوحات ---------- */
   function drawPanel() { $('#panel').innerHTML = [panelRoom, panelItems, panelPlace][step](); }
 
+  const tiled = () => C.WALLS.filter(w => D.room.walls[w] === 'tile');
+  function wallCard(w) {
+    const m = D.room.walls[w], name = `${C.WALL_NAMES[w]} <small dir="ltr">${C.wallLen(D.room, w)} m</small>`;
+    return `<div class="wallrow">${m === 'tile' ? picker(name, 'wall:' + w, D.surf.codes[w], 'tile') : `<span>${name}</span>`}<div class="wallopt">${seg('wall', [['tile', 'بلاط'], ['paint', 'دهان'], ['none', 'مفتوح']], m, `data-w="${w}"`)}${m === 'tile' && tiled().length > 1 ? `<button class="btn tiny soft" data-act="wall-all" data-w="${w}">لكل الجدران</button>` : ''}</div></div>`;
+  }
   function panelRoom() {
     const R = D.room, out = C.PLACES[D.place].outdoor;
     return `<h2>${C.PLACES[D.place].name}</h2><div class="card"><h3>المقاسات</h3><div class="g3">${field('الطول', 'room.L', R.L, { u: 'م', min: .5, max: 40 })}${field('العرض', 'room.W', R.W, { u: 'م', min: .5, max: 40 })}${field(out ? 'ارتفاع الجدار' : 'الارتفاع', 'room.H', R.H, { u: 'م', min: .3, max: 10 })}</div></div>
-    <div class="card"><h3>الجدران</h3><p class="muted">حدّد ما يُبلّط من كل جدار. الجهة المفتوحة لا تُحسب.</p>${C.WALLS.map(w => `<div class="wallrow"><span>${C.WALL_NAMES[w]} <small dir="ltr">${C.wallLen(R, w)} m</small></span>${seg('wall', [['main', 'بلاط'], ['accent', 'بلاط مميز'], ['paint', 'دهان'], ['none', 'مفتوح']], R.walls[w], `data-w="${w}"`)}</div>`).join('')}</div>
+    <div class="card"><h3>الجدران</h3><p class="muted">اكتب رقم الصنف لكل جدار، أو اختره بالصور. الجهة المفتوحة لا تُحسب.</p>${C.WALLS.map(wallCard).join('')}
+    ${tiled().length ? field('ارتفاع التبليط', 'surf.tileH', D.surf.tileH, { t: 'opt', u: 'م', ph: 'كامل ' + R.H, min: .1, max: 10 }) : ''}</div>
     <div class="card"><h3>الأبواب والنوافذ</h3><p class="muted">تُخصم مساحتها من البلاط.</p>${R.openings.map((q, i) => `<div class="open"><div class="row"><b>${q.type === 'door' ? 'باب' : 'نافذة'}</b><select data-opw="${i}" aria-label="الجدار">${C.WALLS.map(w => `<option value="${w}" ${w === q.wall ? 'selected' : ''}>${C.WALL_NAMES[w]}</option>`).join('')}</select><button class="ic" data-act="del-open" data-i="${i}" aria-label="حذف">${ico.x}</button></div><div class="${q.type === 'door' ? 'g3' : 'g4'}">${field('العرض', `room.openings.${i}.w`, q.w, { u: 'م', min: .2, max: 20 })}${field('الارتفاع', `room.openings.${i}.h`, q.h, { u: 'م', min: .2, max: 10 })}${q.type === 'door' ? '' : field('عن الأرض', `room.openings.${i}.sill`, q.sill, { u: 'م', min: 0, max: 9 })}${field('موضع المركز', `room.openings.${i}.pos`, q.pos, { u: 'م', min: 0, max: 40 })}</div></div>`).join('')}<div class="row"><button class="btn soft" data-act="add-open" data-v="door">إضافة باب</button><button class="btn soft" data-act="add-open" data-v="window">إضافة نافذة</button></div></div>
     <div class="card"><h3>الزبون</h3><div class="g2">${field('الاسم', 'customer.name', D.customer.name, { t: 'text' })}${field('الجوال', 'customer.phone', D.customer.phone, { t: 'text' })}</div></div>`;
   }
 
   function quickOut() {
     const c = C.codeKey(quick); if (!c) return '<p class="muted">مثال: <button class="link" data-act="try" data-v="DEMO-101">DEMO-101</button> <button class="link" data-act="try" data-v="DEMO-201">DEMO-201</button></p>'; const it = find(c); if (!it) return resultCard(c, '');
-    const b = it.cat === 'tile' ? [['floor', 'للأرضية'], ['wall', 'للجدران'], ['accent', 'للجدار المميز']] : it.cat === 'skirting' ? [['skirting', 'للنعلات']] : null;
+    const b = it.cat === 'tile' ? [['floor', 'للأرضية'], ['all', 'لكل الجدران']].concat(C.WALLS.filter(w => D.room.walls[w] !== 'none').map(w => [w, C.WALL_NAMES[w].replace('الجدار ', 'لل').replace('للال', 'لل')])) : it.cat === 'skirting' ? [['skirting', 'للنعلات']] : null;
     return resultCard(c) + `<div class="row">${b ? b.map(x => `<button class="btn tiny" data-act="use" data-v="${x[0]}">${x[1]}</button>`).join('') : `<button class="btn tiny" data-act="use" data-v="add">أضفه للتصميم</button>`}</div>`;
   }
   function panelItems() {
-    const A = C.areas(D), has = m => C.WALLS.some(w => D.room.walls[w] === m);
+    const A = C.areas(D), groups = C.wallGroups(A), has = m => C.WALLS.some(w => D.room.walls[w] === m);
     return `<h2>الأصناف</h2><div class="card hot"><label class="big"><span>اكتب رقم الصنف</span><input class="code" dir="ltr" id="quick" value="${esc(quick)}" placeholder="DEMO-101" autocomplete="off" spellcheck="false"></label><div id="quickout">${quickOut()}</div></div>
     <div class="card"><h3>البلاط والبورسلان</h3>${picker(`الأرضية <small>${qty(A.floor)} م²</small>`, 'surf:floor', D.surf.floor, 'tile')}
-    ${has('main') ? picker(`الجدران <small>${qty(A.main)} م²</small>`, 'surf:wall', D.surf.wall, 'tile') + field('ارتفاع التبليط', 'surf.tileH', D.surf.tileH, { t: 'opt', u: 'م', ph: 'كامل ' + D.room.H, min: .1, max: 10 }) : ''}
-    ${has('accent') ? picker(`الجدار المميز <small>${qty(A.accent)} م²</small>`, 'surf:accent', D.surf.accent, 'tile') : ''}
+    ${groups.length === 1 ? picker(`${groups[0].label} <small>${qty(A.tiled)} م²</small>`, 'wall:all', groups[0].code, 'tile') : tiled().map(w => picker(`${C.WALL_NAMES[w]} <small>${qty(A.walls[w].net)} م²</small>`, 'wall:' + w, D.surf.codes[w], 'tile')).join('')}
     ${has('paint') ? picker(`النعلات <small>${qty(A.skirting)} م.ط، اختياري</small>`, 'surf:skirting', D.surf.skirting, 'skirting') + `<label class="f color"><span>لون الدهان للمعاينة</span><input type="color" data-paint value="${esc(D.surf.paint)}"></label>` : ''}</div>
     <div class="card"><h3>القطع</h3>${D.objects.length ? '' : '<p class="muted">لم تُضف قطعاً بعد.</p>'}${D.objects.map(objCard).join('')}<div class="add"><span>إضافة:</span>${C.PLACES[D.place].cats.map(c => `<button class="chip" data-act="add" data-v="${c}">${C.CATS[c].name}</button>`).join('')}</div></div>`;
   }
@@ -175,10 +180,10 @@
 
   /* ---------- الأصناف ---------- */
   function browse(target, cat) {
-    const list = S.list(cat), cur = getTarget(target);
+    const list = S.list(cat), cur = getTarget(target); let lim = 120;
     dialog(`<div class="dh"><h2>${C.CATS[cat].name}</h2><input id="q" type="search" placeholder="ابحث بالرقم أو الاسم" aria-label="بحث"><button class="ic" data-close aria-label="إغلاق">${ico.x}</button></div><div class="grid" id="gr"></div>`, 'wide');
-    const draw = () => { const q = C.codeKey($('#q').value).toLowerCase(), l = list.filter(i => !q || (i.code + i.name).toLowerCase().replace(/\s/g, '').includes(q)); $('#gr').innerHTML = l.slice(0, 300).map(i => `<button class="gi" data-code="${esc(i.code)}" aria-pressed="${i.code === cur}">${thumb(i, 'gt')}<bdi>${esc(i.code)}</bdi><strong>${esc(i.name)}</strong><small>${sizeTxt(i)}</small><small>${priceTxt(i)}</small>${tag(i)}</button>`).join('') || '<p class="muted">لا توجد أصناف بهذا البحث.</p>'; };
-    draw(); $('#q').oninput = draw; $('#gr').onclick = e => { const b = e.target.closest('.gi'); if (!b) return; setTarget(target, b.dataset.code); $('#dlg').close(); live(); drawPanel(); };
+    const draw = () => { const q = C.codeKey($('#q').value).toLowerCase(), l = list.filter(i => !q || (i.code + i.name).toLowerCase().replace(/\s/g, '').includes(q)); $('#gr').innerHTML = l.slice(0, lim).map(i => `<button class="gi" data-code="${esc(i.code)}" aria-pressed="${i.code === cur}">${thumb(i, 'gt')}<bdi>${esc(i.code)}</bdi><strong>${esc(i.name)}</strong><small>${sizeTxt(i)}</small><small>${priceTxt(i)}</small>${tag(i)}</button>`).join('') + (l.length > lim ? `<p class="muted">يظهر ${lim} من ${l.length}. <button type="button" class="btn tiny soft" data-more>عرض المزيد</button></p>` : '') || '<p class="muted">لا توجد أصناف بهذا البحث.</p>'; };
+    draw(); $('#q').oninput = () => { lim = 120; draw(); }; $('#gr').onclick = e => { if (e.target.closest('[data-more]')) { lim += 240; return draw(); } const b = e.target.closest('.gi'); if (!b) return; setTarget(target, b.dataset.code); $('#dlg').close(); live(); drawPanel(); };
   }
   let cf = '';
   function catalog() {
@@ -226,7 +231,7 @@
   const setPath = (path, v) => { let o = D, k; if (path[0] === '@') { const i = path.indexOf('.'); o = ob(path.slice(1, i)); path = path.slice(i + 1); } const p = path.split('.'); k = p.pop(); p.forEach(x => { if (!o[x]) { o[x] = {}; if (x === 'size') { const z = dimOf(o); o[x] = { w: Math.round(z.w * 100), d: Math.round(z.d * 100), h: Math.round(z.h * 100) }; } } o = o[x]; }); o[k] = v; D.dirty = true; };
   document.addEventListener('input', e => {
     const t = e.target;
-    if (t.dataset.bind) { const k = t.dataset.t; let v = t.value; if (k !== 'text') { v = C.num(v); const bad = (t.value.trim() === '' ? k !== 'opt' : v == null) || (v != null && ((t.dataset.min && v < +t.dataset.min) || (t.dataset.max && v > +t.dataset.max))); t.classList.toggle('bad', !!bad); t.setAttribute('aria-invalid', !!bad); if (bad) return; } setPath(t.dataset.bind, v);
+    if (t.dataset.bind) { const k = t.dataset.t; let v = t.value; if (k !== 'text') { v = C.num(v); const bad = (t.value.trim() === '' ? k !== 'opt' : v == null) || (v != null && ((t.dataset.min && v < +t.dataset.min) || (t.dataset.max && v > +t.dataset.max))); t.classList.toggle('bad', !!bad); t.setAttribute('aria-invalid', !!bad); if (bad) return; } setPath(t.dataset.bind, v); if (t.dataset.bind === 'surf.tileH') D.surf.full = {};
       if (/^room|^@/.test(t.dataset.bind)) { D.objects.forEach(o => C.clampObj(o, dimOf(o), D.room)); D.room.openings.forEach(q => { q.pos = C.clamp(q.pos, q.w / 2, C.wallLen(D.room, q.wall) - q.w / 2); }); } if (step === 3) { drawSheet(); queueSave(); } else live(); return; }
     if (t.id === 'quick') { quick = t.value; $('#quickout').innerHTML = quickOut(); return; }
     if ('codeIn' in t.dataset) { const p = t.closest('.pick'), c = C.codeKey(t.value), m = setTarget(p.dataset.target, c); p.querySelector('.out').innerHTML = m ? `<div class="res miss"><p>${esc(m)}</p></div>` : resultCard(c, p.dataset.target); if (!m) live(); return; }
@@ -247,18 +252,19 @@
       case 'start': D = C.newDesign(v); quick = ''; if (scene) scene.mode = 'persp'; go(0); break; case 'open': D = JSON.parse(JSON.stringify(S.designs.get(d.id))); go(0); break;
       case 'del-design': if (await ask('حذف التصميم؟', 'سيُحذف التصميم نهائياً من هذا الجهاز.', 'حذف')) { await S.removeDesign(d.id); home(); } break;
       case 'view': if (scene) scene.view(v); break; case 'pins': pins = !pins; drawView(); drawPins(); break; case 'pin': case 'sel': pick(sel === d.id && d.act === 'sel' ? null : d.id, true); break;
-      case 'wall': D.room.walls[d.w] = v; D.objects.forEach(x => { if (C.CATS[x.cat].mount === 'wall' && !x.follow && D.room.walls[x.wall] === 'none') { const w = C.WALLS.find(k => D.room.walls[k] !== 'none'); if (w) { x.wall = w; C.clampObj(x, dimOf(x), D.room); } } }); live(); drawPanel(); break;
+      case 'wall': D.room.walls[d.w] = v; if (v === 'tile' && !D.surf.codes[d.w]) D.surf.codes[d.w] = tiled().map(w => D.surf.codes[w]).find(Boolean) || ''; D.objects.forEach(x => { if (C.CATS[x.cat].mount === 'wall' && !x.follow && D.room.walls[x.wall] === 'none') { const w = C.WALLS.find(k => D.room.walls[k] !== 'none'); if (w) { x.wall = w; C.clampObj(x, dimOf(x), D.room); } } }); live(); drawPanel(); break;
+      case 'wall-all': { const c = D.surf.codes[d.w]; tiled().forEach(w => { D.surf.codes[w] = c; }); live(); drawPanel(); toast(c ? `استُخدم ${c} لكل الجدران المبلّطة` : 'أُفرغ رقم الصنف من كل الجدران'); break; }
       case 'add-open': { const q = v === 'door' ? { type: 'door', wall: 'S', w: .9, h: Math.min(2.1, D.room.H), sill: 0 } : { type: 'window', wall: 'W', w: Math.min(1, D.room.W * .8), h: Math.min(1, D.room.H * .4), sill: C.r2(D.room.H * .4) }; q.id = C.uid('o'); q.pos = C.r2(C.wallLen(D.room, q.wall) / 2); D.room.openings.push(q); live(); drawPanel(); break; }
       case 'del-open': D.room.openings.splice(+d.i, 1); live(); drawPanel(); break;
       case 'try': quick = v; drawPanel(); break;
-      case 'use': { const c = C.codeKey(quick); if (v === 'add') { const it = find(c), n = addObj(it.cat, c); toast(`أضيف ${it.name || c}`); quick = ''; live(); drawPanel(); void n; } else { D.surf[v] = c; if (v === 'wall' && !C.WALLS.some(w => D.room.walls[w] === 'main')) C.WALLS.forEach(w => { if (D.room.walls[w] === 'paint') D.room.walls[w] = 'main'; }); if (v === 'accent' && !C.WALLS.some(w => D.room.walls[w] === 'accent')) D.room.walls[D.room.walls.N !== 'none' ? 'N' : C.WALLS.find(w => D.room.walls[w] !== 'none') || 'N'] = 'accent'; toast('استُخدم الصنف ' + c); quick = ''; live(); drawPanel(); } break; }
+      case 'use': { const c = C.codeKey(quick); if (v === 'add') { const it = find(c), n = addObj(it.cat, c); toast(`أضيف ${it.name || c}`); quick = ''; live(); drawPanel(); void n; } else { if (v === 'all') { if (!tiled().length) C.WALLS.forEach(w => { if (D.room.walls[w] === 'paint') D.room.walls[w] = 'tile'; }); setTarget('wall:all', c); } else if (C.WALLS.includes(v)) { D.room.walls[v] = 'tile'; D.surf.codes[v] = c; } else D.surf[v] = c; toast('استُخدم الصنف ' + c); quick = ''; live(); drawPanel(); } break; }
       case 'browse': { const p = b.closest('.pick'); browse(p.dataset.target, p.dataset.cat); break; }
       case 'add': { const n = addObj(v); if (step === 2) sel = n.id; live(); drawPanel(); const c = document.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest' }); break; }
       case 'del': D.objects = D.objects.filter(x => x !== o); if (sel === d.id) sel = null; live(); drawPanel(); break;
       case 'dup': { const n = JSON.parse(JSON.stringify(o)); n.id = C.uid('f'); detach(o); n.follow = false; n.wall = o.wall; n.pos = o.pos + dimOf(o).w + .05; n.off = o.off; C.clampObj(n, dimOf(n), D.room); D.objects.push(n); sel = n.id; live(); drawPanel(); break; }
       case 'rot': o.rot = ((o.rot || 0) + 1) % 4; live(); break; case 'follow': o.follow = true; live(); drawPanel(); break;
       case 'owall': detach(o); o.wall = v; o.off = 0; C.clampObj(o, dimOf(o), D.room); live(); drawPanel(); break;
-      case 'basin-mode': if (v === 'custom') { o.custom = C.newBasin(); o.custom.w = Math.min(120, Math.round(C.wallLen(D.room, o.wall) * 100)); o.custom.mat = D.surf.wall; } else delete o.custom; C.clampObj(o, dimOf(o), D.room); live(); drawPanel(); break;
+      case 'basin-mode': if (v === 'custom') { o.custom = C.newBasin(); o.custom.w = Math.min(120, Math.round(C.wallLen(D.room, o.wall) * 100)); o.custom.mat = D.surf.codes[o.wall] || tiled().map(w => D.surf.codes[w]).find(Boolean) || ''; } else delete o.custom; C.clampObj(o, dimOf(o), D.room); live(); drawPanel(); break;
       case 'bz': o.custom[d.k] = d.k === 'bowls' ? +v : v; live(); drawPanel(); break;
       case 'vatmode': D.pricing.vatMode = v; drawQuoteSeg(b); break; case 'round': D.pricing.round = v; drawQuoteSeg(b); break;
       case 'add-ext': D.pricing.extras.push({ id: C.uid('x'), name: '', price: null }); drawQuote(); break; case 'del-ext': D.pricing.extras.splice(+d.i, 1); drawQuote(); break;
@@ -332,7 +338,7 @@
     const r = await DoneLink.fromHash();
     if (r && r.doc) {
       if (r.items.length) await S.putItems(r.items.filter(i => !S.find(i.code)));
-      ADMIN_REQ = r.id; D = r.doc; D.id = 'req-' + r.id; go(3); toast('فتحت تصميم الطلب #' + r.id);
+      ADMIN_REQ = r.id; D = C.upgrade(r.doc); D.id = 'req-' + r.id; go(3); toast('فتحت تصميم الطلب #' + r.id);
     } else { home(); if (r && r.error) toast(r.error, true); }
     document.body.classList.add('ready');
   });

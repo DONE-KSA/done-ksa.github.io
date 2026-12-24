@@ -131,14 +131,14 @@
 
   function newDesign(place) {
     const p = PLACES[place] || PLACES.custom;
-    return {
+    return upgrade({
       v: 1, id: uid('d'), place, updated: Date.now(),
       customer: { name: '', phone: '', note: '' },
       room: { L: p.L, W: p.W, H: p.H, walls: Object.assign({}, p.walls), openings: p.openings.map(x => Object.assign({ id: uid('o') }, x)) },
       surf: { floor: p.floor, wall: p.wall, accent: p.accent, skirting: p.skirting || '', tileH: null, paint: '#efe6da' },
       objects: p.objects.map(x => Object.assign({ id: uid('f') }, x)),
       pricing: { waste: 10, round: 'exact', vat: 15, vatMode: 'add', discount: 0, install: 0, extras: [], showPrices: true }
-    };
+    });
   }
 
   const newBasin = () => ({ w: 120, d: 50, h: 18, style: 'waterfall', bowls: 1, mat: '', priceMode: 'manual', price: null, perM2: null, labor: null });
@@ -202,26 +202,42 @@
     return out;
   }
 
+  /* التصاميم القديمة كان فيها «بلاط» و«بلاط مميز» لكل الجدران؛ الآن لكل جدار رقم صنفه في surf.codes.
+     full = جدار مميز قديم كان يُبلّط كاملاً مع وجود ارتفاع تبليط جزئي، فيبقى سعره كما حُفظ */
+  function upgrade(d) {
+    if (d.surf.codes) return d;
+    const m = d.room.walls, S = d.surf; S.codes = {}; S.full = {};
+    for (const w of WALLS) { S.codes[w] = (m[w] === 'accent' ? S.accent : S.wall) || ''; if (m[w] === 'accent' && S.tileH) S.full[w] = true; if (m[w] === 'main' || m[w] === 'accent') m[w] = 'tile'; }
+    delete S.wall; delete S.accent; d.v = 2; return d;
+  }
+
   /* ---------- المساحات ---------- */
   function areas(design) {
-    const R = design.room, tileH = Math.min(design.surf.tileH || R.H, R.H);
-    const a = { floor: R.L * R.W, main: 0, accent: 0, gross: { main: 0, accent: 0 }, cut: { main: 0, accent: 0 }, skirting: 0, tileH, walls: {} };
+    const R = design.room, S = design.surf;
+    const a = { floor: R.L * R.W, tiled: 0, skirting: 0, walls: {} };
     for (const w of WALLS) {
       const mode = R.walls[w], len = wallLen(R, w);
       const ops = R.openings.filter(x => x.wall === w);
-      if (mode === 'main' || mode === 'accent') {
-        /* الجدار المميز يُبلّط بكامل ارتفاعه، والأساسي حتى ارتفاع التبليط */
-        const h = mode === 'accent' ? R.H : tileH;
+      if (mode === 'tile') {
+        const h = tileHeight(design, w);
         const cut = Math.min(len * h, ops.reduce((s, q) => s + q.w * Math.max(0, Math.min(q.sill + q.h, h) - Math.min(q.sill, h)), 0));
-        a.gross[mode] += len * h; a.cut[mode] += cut; a[mode] += len * h - cut;
-        a.walls[w] = { mode, len, h, cut, net: len * h - cut };
+        a.walls[w] = { mode, code: codeKey(S.codes[w]), len, h, gross: len * h, cut, net: len * h - cut }; a.tiled += len * h - cut;
       } else if (mode === 'paint') {
         const doors = ops.filter(q => q.sill < 0.1).reduce((s, q) => s + q.w, 0);
         a.skirting += Math.max(0, len - doors);
-        a.walls[w] = { mode, len, h: R.H, cut: 0, net: 0 };
+        a.walls[w] = { mode, len, h: R.H, gross: 0, cut: 0, net: 0 };
       }
     }
     return a;
+  }
+  const tileHeight = (d, w) => d.surf.full[w] ? d.room.H : Math.min(d.surf.tileH || d.room.H, d.room.H);
+
+  /* الجدران المبلطة مجموعة حسب رقم الصنف، حتى يظهر كل صنف مرة واحدة في العرض */
+  function wallGroups(A) {
+    const t = WALLS.filter(w => A.walls[w] && A.walls[w].mode === 'tile'), out = [];
+    for (const w of t) { let g = out.find(x => x.code === A.walls[w].code); if (!g) out.push(g = { code: A.walls[w].code, walls: [], gross: 0, cut: 0, net: 0 }); g.walls.push(w); ['gross', 'cut', 'net'].forEach(k => { g[k] += A.walls[w][k]; }); }
+    for (const g of out) g.label = g.walls.length === t.length && t.length > 1 ? 'الجدران' : g.walls.map((w, i) => i ? WALL_NAMES[w].replace('الجدار ', 'و') : WALL_NAMES[w]).join(' ');
+    return out;
   }
 
   /* مساحة خامة المغسلة المصممة: السطح والواجهة والجانبان وقاع الحوض وجوانبه */
@@ -238,7 +254,7 @@
 
     const surface = (key, label, code, net, detail) => {
       if (net <= 0.0001) return;
-      if (!code) { warn.push({ t: 'اختر رقم صنف لـ' + label, key }); return; }
+      if (!code) { warn.push({ t: 'بدون رقم صنف: ' + label, key }); return; }
       const it = find(code);
       if (!it) { warn.push({ t: `الصنف ${code} (${label}) غير موجود في الأصناف`, key }); lines.push({ key, group: 'surf', label, code, name: 'صنف غير موجود', unit: 'm2', net, qty: null, price: null, total: null }); return; }
       const linear = it.unit === 'm';
@@ -255,10 +271,8 @@
       lines.push({ key, group: 'surf', label, code: it.code, name: it.name, item: it, unit: it.unit, net: r2(net), qty, pieces, boxes, price, total: price == null ? null : r2(qty * price), demo: !!it.demo, detail });
     };
 
-    const cutTxt = m => A.cut[m] > 0 ? ` ناقص فتحات ${r2(A.cut[m])}` : '';
     surface('floor', 'الأرضية', design.surf.floor, A.floor, `${r2(design.room.L)} × ${r2(design.room.W)}`);
-    surface('wall', 'الجدران', design.surf.wall, A.main, `${r2(A.gross.main)}${cutTxt('main')}`);
-    surface('accent', 'الجدار المميز', design.surf.accent, A.accent, `${r2(A.gross.accent)}${cutTxt('accent')}`);
+    for (const g of wallGroups(A)) surface('wall:' + g.walls.join(''), g.label, g.code, g.net, `${r2(g.gross)}${g.cut > 0 ? ` ناقص فتحات ${r2(g.cut)}` : ''}`);
     if (design.surf.skirting) surface('skirting', 'النعلات', design.surf.skirting, A.skirting, 'محيط الجدران المدهونة بدون الأبواب');
 
     const list = resolve(design, find), tops = [];
@@ -298,7 +312,7 @@
     lines.push(...tops);
     const inst = num(P.install) || 0;
     if (inst > 0) {
-      const m2 = r2(A.floor + A.main + A.accent);
+      const m2 = r2(A.floor + A.tiled);
       lines.push({ key: 'install', group: 'extra', label: 'تركيب', name: 'أجور تركيب البلاط', unit: 'm2', net: m2, qty: m2, price: inst, total: r2(m2 * inst) });
     }
     for (const x of P.extras || []) {
@@ -346,5 +360,5 @@
     return Array.from(new Set(out));
   }
 
-  return { parseFile, WALLS, WALL_NAMES, CATS, UNITS, PLACES, num, r2, codeKey, clamp, uid, newDesign, newBasin, wallLen, dims, footprint, clampObj, place, resolve, areas, basinArea, compute, layoutWarnings };
+  return { parseFile, WALLS, WALL_NAMES, CATS, UNITS, PLACES, num, r2, codeKey, clamp, uid, newDesign, newBasin, wallLen, dims, footprint, clampObj, place, resolve, upgrade, areas, tileHeight, wallGroups, basinArea, compute, layoutWarnings };
 });

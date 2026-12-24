@@ -14,18 +14,38 @@
       r.onupgradeneeded = () => { r.result.createObjectStore('items', { keyPath: 'key' }); r.result.createObjectStore('designs', { keyPath: 'id' }); };
       db = await req(r);
       (await req(db.transaction('items').objectStore('items').getAll())).forEach(x => x.hidden ? items.delete(x.key) : items.set(x.key, x.item));
-      (await req(db.transaction('designs').objectStore('designs').getAll())).forEach(d => designs.set(d.id, d));
+      (await req(db.transaction('designs').objectStore('designs').getAll())).forEach(d => designs.set(d.id, C.upgrade(d)));
     } catch (e) { S.persistent = false; db = null; }
   };
   S.find = code => (code && items.get(C.codeKey(code))) || null;
-  S.img = it => (it && (it.img || (root.DM_IMAGES || {})[it.code])) || '';
-  S.list = cat => Array.from(items.values()).filter(i => !cat || i.cat === cat).sort((a, b) => (a.demo - b.demo) || a.code.localeCompare(b.code));
+  S.img = it => (it && (it.img || (root.DM_IMAGES || {})[it.code] || (it.photo ? 'data/tiles/' + it.code + '.jpg' : ''))) || '';
+  /* صور البورسلان مجمّعة في ملفات data/tiles/pack-NN.js. المسار data/tiles/<الرقم>.jpg اسم داخلي فقط، ونحمّل ملف الصورة عند أول حاجة إليها */
+  const tiles = {}, waiting = {}, tileCode = src => (/^data\/tiles\/(.+)\.jpg$/.exec(src) || [])[1];
+  root.DM_TILES = map => Object.assign(tiles, map);
+  S.src = src => { const c = tileCode(src); return c ? tiles[c] || '' : src; };
+  S.texture = (src, done) => {
+    const c = tileCode(src); if (!c) return done(src); if (tiles[c]) return done(tiles[c]);
+    const p = (root.DM_PACKS || {})[c]; if (!p) return;
+    const run = () => tiles[c] && done(tiles[c]); if (waiting[p]) return waiting[p].push(run); waiting[p] = [run];
+    const s = document.createElement('script'), end = () => { const w = waiting[p]; delete waiting[p]; s.remove(); w.forEach(f => f()); };
+    s.src = 'data/tiles/pack-' + String(p).padStart(2, '0') + '.js'; s.onload = s.onerror = end; document.head.appendChild(s);
+  };
+  /* الصور الموجودة في الصفحة وملفها لم يُحمّل بعد. في قائمة الأصناف نحمّل ما يقترب من الشاشة فقط */
+  if (typeof document !== 'undefined') {
+    const fill = im => S.texture(im.dataset.tile, u => { im.src = u; im.removeAttribute('data-tile'); });
+    const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); fill(e.target); } }), { rootMargin: '300px' });
+    const scan = n => { if (n.nodeType !== 1) return; (n.matches('img[data-tile]') ? [n] : Array.from(n.querySelectorAll('img[data-tile]'))).forEach(im => im.closest('.gi') ? near.observe(im) : fill(im)); };
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(scan))).observe(document, { childList: true, subtree: true });
+  }
+  /* الأصناف الحقيقية أولاً، ثم الجاهز منها: له صورة وسعر */
+  const ready = i => (S.img(i) ? 2 : 0) + (C.num(i.price) != null ? 1 : 0);
+  S.list = cat => Array.from(items.values()).filter(i => !cat || i.cat === cat).sort((a, b) => (a.demo - b.demo) || ready(b) - ready(a) || a.code.localeCompare(b.code));
   S.putItems = async list => { const recs = list.map(i => { const it = Object.assign({}, i, { code: C.codeKey(i.code) }); delete it.base; return { key: it.code, item: it }; }); await tx('items', s => recs.forEach(r => s.put(r))); recs.forEach(r => items.set(r.key, r.item)); };
   S.removeItems = async codes => { const ks = codes.map(C.codeKey); await tx('items', s => ks.forEach(k => s.put({ key: k, hidden: true }))); ks.forEach(k => items.delete(k)); };
   S.saveDesign = async d => { d.updated = Date.now(); const c = JSON.parse(JSON.stringify(d)); designs.set(c.id, c); await tx('designs', s => s.put(c)); };
   S.removeDesign = async id => { await tx('designs', s => s.delete(id)); designs.delete(id); };
   S.backup = () => JSON.stringify({ app: 'done-design', v: 1, at: new Date().toISOString(), items: Array.from(items.values()).filter(i => !i.base), designs: Array.from(designs.values()) });
-  S.restore = async text => { const j = JSON.parse(text); if (j.app !== 'done-design') throw new Error('الملف ليس نسخة احتياطية من هذا الموقع'); await S.putItems(j.items || []); for (const d of j.designs || []) { await tx('designs', s => s.put(d)); designs.set(d.id, d); } return { items: (j.items || []).length, designs: (j.designs || []).length }; };
+  S.restore = async text => { const j = JSON.parse(text); if (j.app !== 'done-design') throw new Error('الملف ليس نسخة احتياطية من هذا الموقع'); await S.putItems(j.items || []); for (const d of j.designs || []) { C.upgrade(d); await tx('designs', s => s.put(d)); designs.set(d.id, d); } return { items: (j.items || []).length, designs: (j.designs || []).length }; };
 
   /* ---------- الصور ---------- */
   /* تصغير الصورة، ولغير البلاط: لون القطعة، وإزالة الخلفية إذا كانت بيضاء موحّدة */

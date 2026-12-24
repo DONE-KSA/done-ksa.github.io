@@ -26,7 +26,7 @@
       const src = getImg(item); if (!src) return null;
       const h = imgs.get(src); if (h) return h.ok ? h.im : null;
       const r = { im: new Image(), ok: false }; imgs.set(src, r);
-      r.im.onload = () => { r.ok = true; clearTimeout(S._t); S._t = setTimeout(() => S.last && S.build(S.last.design, S.last.find), 30); }; r.im.src = src; return null;
+      r.im.onload = () => { r.ok = true; clearTimeout(S._t); S._t = setTimeout(() => S.last && S.build(S.last.design, S.last.find), 30); }; const set = u => { r.im.src = u; }; root.DMStore ? root.DMStore.texture(src, set) : set(src); return null;
     }
     S.ready = () => Array.from(imgs.values()).every(r => r.ok);
     /* لوحة 3×3 بلاطات بفواصل، مع قلب البلاطات حتى لا يظهر التكرار */
@@ -86,8 +86,8 @@
         const mode = room.walls[w]; if (mode === 'none') continue;
         const len = C.wallLen(room, w), g = new T.Group(); g.rotation.y = orient[w][0]; g.position.set(...orient[w][1](room));
         const ops = room.openings.filter(q => q.wall === w).map(q => Object.assign({}, q, { u: uOf(w, q.pos, len) }));
-        const it = mode === 'main' ? find(design.surf.wall) : mode === 'accent' ? find(design.surf.accent) : null;
-        const h = mode === 'paint' ? 0 : mode === 'accent' ? H : Math.min(design.surf.tileH || H, H);
+        const it = mode === 'tile' ? find(design.surf.codes[w]) : null;
+        const h = mode === 'paint' ? 0 : C.tileHeight(design, w);
         if (h > 0) g.add(mesh(wallGeo(len, 0, h, ops), it ? matFor(it, .3) : none));
         if (h < H - .001) g.add(mesh(wallGeo(len, h, H, ops), paint));
         const sk = design.surf.skirting && mode === 'paint' && find(design.surf.skirting);
@@ -168,7 +168,7 @@
 
     S.select = function (id) {
       S.selected = id; if (ring) { world.remove(ring); ring = null; } const o = id && world.children.find(x => x.userData.id === id); if (!o) return S.draw();
-      const b = new T.Box3().setFromObject(o); ring = new T.Box3Helper(b, 0x9c3a40); world.add(ring); S.draw();
+      const b = new T.Box3().setFromObject(o); ring = new T.Box3Helper(b, 0xA8803C); world.add(ring); S.draw();
     };
     /* صورة نظيفة بدون إطار التحديد */
     S.snap = function (mode, w, h) {
